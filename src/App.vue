@@ -2,10 +2,10 @@
 import { theme } from 'antdv-next'
 import { computed, ref, watchEffect } from 'vue'
 
-import './../dist/index.css'
-// import { AEditor } from '@/components'
+// import './../dist/index.css'
+import { AEditor } from '@/components'
 // @ts-ignore
-import { AEditor } from './../dist'
+// import { AEditor } from './../dist'
 
 const isDark = ref(false)
 const locale = ref<'zh-CN' | 'en-US'>('zh-CN')
