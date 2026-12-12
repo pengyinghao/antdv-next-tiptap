@@ -1,9 +1,15 @@
 name: Publish to npm
 
+# 发布流程（配合 changesets）：
+#   1. pnpm changeset            # 改动 PR 里登记变更
+#   2. pnpm changeset:version    # 合并 changeset，更新 CHANGELOG 与 package.json version
+#   3. git commit && git tag vX.Y.Z && git push origin vX.Y.Z
+# tag 必须与 package.json 的 version 完全一致，否则下面的校验会失败。
+
 on:
   push:
     tags:
-      - 'v*.*.*' 
+      - 'v*.*.*'
 
 jobs:
   publish-npm:
@@ -37,20 +43,25 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Type check
+        run: pnpm type-check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Test
+        run: pnpm test:run
+
       - name: Build library
         run: pnpm build:lib
 
-      - name: Configure npm auth
-        run: |
-          echo "//registry.npmjs.org/:_authToken=${{ secrets.NPM_TOKEN }}" > ~/.npmrc
-
-      - name: Debug npm auth
-        run: |
-          npm whoami || true
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Check dist (size / dts / exports)
+        run: pnpm check:dist
 
       - name: Publish to npm
-        run: pnpm publish --access public --no-git-checks
+        run: pnpm publish --access public --no-git-checks --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

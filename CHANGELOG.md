@@ -3,6 +3,9 @@
 1.0.x 部分按 commit 历史整理；之后的版本由 [changesets](https://github.com/changesets/changesets)
 （`pnpm changeset` → `pnpm changeset:version`）生成，版本号对应 npm 上的 `antdv-next-tiptap`。
 
+> 发布说明：打 tag 前先跑 `pnpm changeset:version`（会更新本文件与 `package.json` 的 `version`），
+> 再打 `vX.Y.Z` 并推送。**tag 必须与 `package.json` 的 `version` 完全一致**，否则 `publish.yml` 会直接失败。
+
 ## Unreleased
 
 ### Added
