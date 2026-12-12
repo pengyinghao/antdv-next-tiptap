@@ -1,6 +1,6 @@
 {
   "extends": "@vue/tsconfig/tsconfig.dom.json",
-  "include": ["typings/*.d.ts", "src/**/*", "src/**/*.vue"],
+  "include": ["typings/*.d.ts", "vitest.setup.ts", "src/**/*", "src/**/*.vue"],
   "compilerOptions": {
     // Extra safety for array and object lookups, but may have false positives.
     "noUncheckedIndexedAccess": true,
