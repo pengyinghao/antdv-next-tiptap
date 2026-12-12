@@ -113,6 +113,13 @@ export interface EditorProps {
     /** 是否显示选区浮动工具栏（BubbleMenu），默认 true */
     bubbleMenu?: boolean
     /**
+     * 主题模式
+     * - `'auto'`（默认）：跟随 antdv-next ConfigProvider 的 theme（darkAlgorithm 视为深色），
+     *   并兼容旧的 `<html class="dark">`
+     * - `'light'` / `'dark'`：强制
+     */
+    theme?: 'light' | 'dark' | 'auto'
+    /**
      * 字符计数。true 仅展示计数，number 同时限制最大字符数
      * @example true
      * @example 500

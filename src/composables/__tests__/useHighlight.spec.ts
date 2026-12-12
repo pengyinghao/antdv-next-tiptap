@@ -1,12 +1,13 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 
 import { useHighlighter } from '../useHighlight'
 
 const HighlighterHost = defineComponent({
     setup() {
-        useHighlighter()
+        const isDark = ref(false)
+        useHighlighter({ isDark })
         return () => h('div', 'highlighter-host')
     }
 })
@@ -17,7 +18,6 @@ const getThemeLink = () =>
 describe('useHighlighter（P0-07）', () => {
     afterEach(() => {
         document.documentElement.classList.remove('dark')
-        getThemeLink()?.remove()
     })
 
     it('[P0-07] 挂载后注入浅色样式，切换 dark 类后换成深色样式', async () => {

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { renderToString } from '@vue/server-renderer'
 import { describe, expect, it } from 'vitest'
-import { createSSRApp, defineComponent, h } from 'vue'
+import { createSSRApp, defineComponent, h, ref } from 'vue'
 
 import AEditor from '@/components/tiptap/src/tiptap.vue'
 
@@ -10,7 +10,8 @@ import { useHighlighter } from '../useHighlight'
 /** 模拟一个使用 useHighlighter 的最小组件 */
 const HighlighterHost = defineComponent({
     setup() {
-        useHighlighter()
+        const isDark = ref(false)
+        useHighlighter({ isDark })
         return () => h('div', 'highlighter-host')
     }
 })
