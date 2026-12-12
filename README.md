@@ -41,40 +41,23 @@
 
 ## 安装
 
-下列包覆盖 `src` 里真正 import 的全部 tiptap 包（它们都声明在 `package.json` 的 `peerDependencies` 里），缺一个都会在运行时找不到模块：
-
 ```bash
-pnpm add antdv-next-tiptap antdv-next vue \
-  @tiptap/core @tiptap/vue-3 @tiptap/pm @tiptap/extensions \
-  @tiptap/extension-blockquote @tiptap/extension-bold @tiptap/extension-bullet-list \
-  @tiptap/extension-code @tiptap/extension-code-block-lowlight @tiptap/extension-color \
-  @tiptap/extension-document @tiptap/extension-font-family @tiptap/extension-hard-break \
-  @tiptap/extension-heading @tiptap/extension-highlight @tiptap/extension-horizontal-rule \
-  @tiptap/extension-image @tiptap/extension-italic @tiptap/extension-link \
-  @tiptap/extension-list-item @tiptap/extension-ordered-list @tiptap/extension-paragraph \
-  @tiptap/extension-strike @tiptap/extension-table @tiptap/extension-task-item \
-  @tiptap/extension-task-list @tiptap/extension-text @tiptap/extension-text-align \
-  @tiptap/extension-text-style @tiptap/extension-underline
+pnpm add antdv-next-tiptap antdv-next vue
 ```
 
 也可以使用 npm：
 
 ```bash
-npm install antdv-next-tiptap antdv-next vue \
-  @tiptap/core @tiptap/vue-3 @tiptap/pm @tiptap/extensions \
-  @tiptap/extension-blockquote @tiptap/extension-bold @tiptap/extension-bullet-list \
-  @tiptap/extension-code @tiptap/extension-code-block-lowlight @tiptap/extension-color \
-  @tiptap/extension-document @tiptap/extension-font-family @tiptap/extension-hard-break \
-  @tiptap/extension-heading @tiptap/extension-highlight @tiptap/extension-horizontal-rule \
-  @tiptap/extension-image @tiptap/extension-italic @tiptap/extension-link \
-  @tiptap/extension-list-item @tiptap/extension-ordered-list @tiptap/extension-paragraph \
-  @tiptap/extension-strike @tiptap/extension-table @tiptap/extension-task-item \
-  @tiptap/extension-task-list @tiptap/extension-text @tiptap/extension-text-align \
-  @tiptap/extension-text-style @tiptap/extension-underline
+npm install antdv-next-tiptap antdv-next vue
 ```
 
-> 以上包均为 `peerDependencies`。如果使用 pnpm / npm 默认的 `auto-install-peers`，安装 `antdv-next-tiptap`
-> 时会自动补齐；显式写出来可以避免不同包管理器下的版本不一致。
+本库把用到的全部 `@tiptap/*`（core / pm / vue-3 / extensions / 各 extension-*，版本 `^3.35.2`）
+声明为**自己的 dependencies**，安装 `antdv-next-tiptap` 时会被自动装上，不需要使用者逐个安装。
+`peerDependencies` 只保留 `vue` 与 `antdv-next` 两个宿主依赖。
+
+> **如果宿主项目自己也直接使用 tiptap**，请让 `@tiptap/*` 的版本区间与本库保持一致（`^3.35.2`），
+> 否则包管理器可能装出两份 `@tiptap/core`：两边的 schema / 命令实例不互通，会出现
+> `Duplicate extension names` 或命令找不到等问题。
 
 ## 快速开始
 

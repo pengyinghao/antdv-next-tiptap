@@ -62,6 +62,22 @@ describe('文档与源码一致（P1-16）', () => {
         }
     })
 
+    it('[P1-16] 安装命令只要求宿主依赖，@tiptap/* 由本库 dependencies 自带', () => {
+        const pkg = JSON.parse(read('package.json')) as {
+            peerDependencies: Record<string, string>
+            dependencies: Record<string, string>
+        }
+
+        expect(Object.keys(pkg.peerDependencies).sort()).toEqual(['antdv-next', 'vue'])
+        const tiptapDeps = Object.keys(pkg.dependencies).filter((name) =>
+            name.startsWith('@tiptap/')
+        )
+        expect(tiptapDeps.length).toBeGreaterThan(0)
+        expect(readme).toContain('pnpm add antdv-next-tiptap antdv-next vue')
+        expect(readme).not.toContain('pnpm add antdv-next-tiptap antdv-next vue \\')
+        expect(readme).toContain('^3.35.2')
+    })
+
     it('[P1-16] README 记录 tooltipDelay 默认值，且与常量一致（不写死数字）', () => {
         expect(readme).toContain('`tooltipDelay`')
         expect(readme).toContain(String(TOOLTIP_ENTER_DELAY))

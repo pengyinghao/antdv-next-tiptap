@@ -35,9 +35,7 @@
     "changeset:status": "changeset status",
     "changeset:version": "changeset version"
   },
-  "peerDependencies": {
-    "antdv-next": "^1.8.5",
-    "vue": "^3.6.0-beta.14",
+  "dependencies": {
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-blockquote": "^3.35.2",
     "@tiptap/extension-bold": "^3.35.2",
@@ -68,19 +66,13 @@
     "@tiptap/extension-underline": "^3.35.2",
     "@tiptap/extensions": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
-    "@tiptap/vue-3": "^3.35.2"
-  },
-  "peerDependenciesMeta": {
-    "@tiptap/core": {
-      "optional": false
-    },
-    "@tiptap/vue-3": {
-      "optional": false
-    }
-  },
-  "dependencies": {
+    "@tiptap/vue-3": "^3.35.2",
     "highlight.js": "^11.12.0",
     "lowlight": "^3.3.0"
+  },
+  "peerDependencies": {
+    "antdv-next": "^1.8.5",
+    "vue": "^3.6.0-beta.14"
   },
   "devDependencies": {
     "@antdv-next/auto-import-resolver": "^1.2.0",

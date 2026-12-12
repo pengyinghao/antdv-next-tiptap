@@ -8,11 +8,18 @@ const pkg = JSON.parse(read('package.json')) as {
     scripts: Record<string, string>
     sideEffects?: string[]
     peerDependencies: Record<string, string>
+    dependencies: Record<string, string>
     devDependencies: Record<string, string>
 }
 const ci = read('.github/workflows/ci.yml')
 
 describe('仓库配置兜底（C-05 / C-06 / C-08 / C-12 / P2-12 / P2-13 / P2-14）', () => {
+    it('[P2-14] peerDependencies 只保留 vue / antdv-next，@tiptap/* 在 dependencies 里', () => {
+        expect(Object.keys(pkg.peerDependencies).sort()).toEqual(['antdv-next', 'vue'])
+        expect(Object.keys(pkg.dependencies).some((name) => name.startsWith('@tiptap/'))).toBe(true)
+        expect('peerDependenciesMeta' in (pkg as Record<string, unknown>)).toBe(false)
+    })
+
     it('[P2-14] 没有 import 的 4 个 peer 已移除', () => {
         for (const removed of [
             '@tiptap/starter-kit',
