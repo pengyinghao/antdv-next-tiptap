@@ -19,14 +19,26 @@
 - **字数统计**：同时展示 `characters()` 与 `words()`，超限变红 + `title` 提示 + `aria-live`；
   `word-count` 插槽参数扩展为 `{ count, words, limit, isOver }`
 - **主题**：`theme` prop（`light` / `dark` / `auto`），`--tiptap-*` CSS 变量（背景、文字、边框、代码块、滚动条、highlight 主题）
+- **打印**：`editor.commands.print()`，基于隐藏打印容器 + `@media print`，打印后自动清理
 - **无障碍**：工具栏 `role="toolbar"` + `aria-label`，按钮改为真实 `<button>` 并带
   `aria-label` / `aria-pressed` / `aria-disabled` / `aria-haspopup` / `aria-expanded`，
   Tab / Enter / Space 可用；弹窗打开聚焦首个输入框、Esc 关闭、关闭归还焦点
 - **工程**：vitest 测试基建（jsdom + setup）、PR 级 `ci.yml`、`format:check`、
   `tsconfig` 排除测试目录、`AGENTS.md` / `CONTRIBUTING.md` / `docs/PROPOSALS.md`
+- **上传上限可配置**：`maxImageSize` / `maxVideoSize`（字节，默认 10MB / 100MB），超限统一 `a-message.error`
+- **高度自适应**：`height` 支持 `'auto'`，与 `minHeight` / `maxHeight` 滚动共存
+- **可访问外壳**：`appWrapper`（默认 true），宿主已有 `a-app` 时传 false 避免嵌套
+- **国际化**：`locale` 类型放宽为 `LocaleOverride`，对象形式可只覆盖部分 key（与中文深合并）
 
 ### Changed
 
+- 上传逻辑收敛到 `useUpload`（校验/进度/失败提示一份实现）；图片 / 视频上传体积上限走 props
+- `disabledPlugins` 现在可以真正禁用 `imageUpload` / `videoUpload` 子扩展
+- 撤销 / 重做按钮补禁用态；工具栏自动清理孤立 / 连续分隔线；`Ctrl/Cmd+单击` 打开链接、链接弹窗可关闭
+- 打印、`modelValue` 回流比较、外部 `setContent` 后的字数同步等性能/正确性问题
+- 构建：demo 输出 `dist-demo`、库输出 `dist`；`dist/types` 拍平 `tiptap/src`；
+  默认不发布 sourcemap（`SOURCEMAP=1` 可开）；`package.json` 加 `sideEffects: ["**/*.css"]`
+- 构建产物体积守门（`pnpm check:dist`，进 CI）；引入 changesets 管理版本与 CHANGELOG
 - 根节点类名收进 `.antdv-tiptap` 命名空间（`.antdv-tiptap-toolbar` / `-content` / `-word-count` 等），
   `.editor` / `.editor-*` 保留一层兼容别名；旧样式无需改，新样式建议用 `.antdv-tiptap`
 
