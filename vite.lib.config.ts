@@ -18,10 +18,14 @@ import svgLoader from 'vite-svg-loader'
  * 用 positive lookahead 处理末尾可能没有 / 的情况（path.posix.resolve 的结果常常如此）。
  */
 function transformPath(p: string): string {
-    return p
-        .replace(/[/\\]src[/\\]components(?=[/\\]|$)/g, '')
-        .replace(/[/\\]src[/\\]locales(?=[/\\]|$)/g, '/locales')
-        .replace(/[/\\]src[/\\]composables(?=[/\\]|$)/g, '/composables')
+    return (
+        p
+            .replace(/[/\\]src[/\\]components(?=[/\\]|$)/g, '')
+            .replace(/[/\\]src[/\\]locales(?=[/\\]|$)/g, '/locales')
+            .replace(/[/\\]src[/\\]composables(?=[/\\]|$)/g, '/composables')
+            // tiptap 下的 src 也拍平：dist/types/tiptap/src/x.d.ts -> dist/types/tiptap/x.d.ts
+            .replace(/[/\\]tiptap[/\\]src(?=[/\\]|$)/g, '/tiptap')
+    )
 }
 
 /**
