@@ -1,7 +1,7 @@
 import type { FocusPosition, JSONContent } from '@tiptap/core'
 import type { AnyExtension, Editor } from '@tiptap/vue-3'
 
-import type { LocaleMessages } from '@/locales'
+import type { LocaleOverride } from '@/locales'
 
 import type { EditorPlugin, ToolbarItem } from './extensions/types'
 
@@ -169,11 +169,10 @@ export interface EditorProps {
      */
     outputFormat?: OutputFormat
     /**
-     * 国际化语言包。可传入内置语言标识或完整消息对象。
+     * 国际化语言包。可传入内置语言标识或**部分**消息对象（缺的 key 用中文兜底）。
      * 内置：'zh-CN'（默认）| 'en-US'
-     * 也可传入自定义 LocaleMessages 对象实现任意语言。
      * @example 'en-US'
-     * @example { wordCount: 'Characters: ', bold: 'Bold', ... }
+     * @example { bold: '粗体', italic: '斜体' }
      */
-    locale?: 'zh-CN' | 'en-US' | LocaleMessages
+    locale?: 'zh-CN' | 'en-US' | LocaleOverride
 }

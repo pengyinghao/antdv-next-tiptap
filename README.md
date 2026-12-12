@@ -142,7 +142,7 @@ const content = ref('')
 | `theme`           | `'light' \| 'dark' \| 'auto'`          | `'auto'`    | 主题模式；`auto` 跟随 ConfigProvider（`darkAlgorithm`）并兼容 `html.dark` |
 | `editable`        | `boolean`                               | `true`      | 是否允许编辑                                                 |
 | `outputFormat`    | `'html' \| 'json'`                      | `'html'`    | `modelValue` 的输出格式                                      |
-| `locale`          | `'zh-CN' \| 'en-US' \| LocaleMessages` | `'zh-CN'`   | 界面语言；可传内置语言标识，也可传完整的自定义消息对象       |
+| `locale`          | `'zh-CN' \| 'en-US' \| LocaleOverride` | `'zh-CN'`   | 界面语言；对象形式可以只传部分 key，缺的用中文兜底（深合并） |
 | `disabledPlugins` | `PluginName[]`                          | `[]`        | 需要禁用的插件名称列表                                       |
 | `uploadImage`     | `UploadFn`                              | `undefined` | 自定义图片上传函数；未提供时图片以 base64 内嵌（上限 10MB）  |
 | `uploadVideo`     | `UploadFn`                              | `undefined` | 自定义视频上传函数；未提供时只保留「插入视频地址」，无本地上传入口 |
@@ -429,7 +429,7 @@ const locale = ref<'zh-CN' | 'en-US'>('zh-CN')
 
 ### 自定义语言包
 
-传入完整的 `LocaleMessages` 对象可接入任意语言或覆盖任意文案：
+传入对象时只需要写要覆盖的 key，其余用内置中文兜底（深合并，不用再手动 `...zhCN`）：
 
 ```vue
 <template>
@@ -437,19 +437,18 @@ const locale = ref<'zh-CN' | 'en-US'>('zh-CN')
 </template>
 
 <script setup lang="ts">
-import { zhCN } from 'antdv-next-tiptap'
-import type { LocaleMessages } from 'antdv-next-tiptap'
+import type { LocaleOverride } from 'antdv-next-tiptap'
 
-// 在中文基础上局部覆盖
-const myLocale: LocaleMessages = {
-  ...zhCN,
+// 只覆盖需要的文案，其它走中文默认值
+const myLocale: LocaleOverride = {
   bold: '粗体',
   italic: '斜体'
 }
 </script>
 ```
 
-如需完全自定义，从 `antdv-next-tiptap` 导出 `LocaleMessages` 类型，按照该类型结构提供全部翻译键值即可。
+类型 `LocaleOverride` / `LocaleMessages`（完整语言包）都从包入口导出。
+需要完全替换时传完整的 `LocaleMessages` 对象即可。
 
 ## 常用示例
 

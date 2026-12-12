@@ -11,7 +11,7 @@ import type { LocaleMessages } from '@/locales'
 
 import { useHighlighter } from '@/composables/useHighlight'
 import { useThemeMode } from '@/composables/useThemeMode'
-import { enUS, localeKey, zhCN } from '@/locales'
+import { enUS, localeKey, mergeLocale, zhCN } from '@/locales'
 
 import type { AEditorExpose, EditorProps } from './tiptapProps'
 
@@ -83,7 +83,8 @@ useHighlighter({ target: rootEl, isDark })
 const resolvedLocale = computed<LocaleMessages>(() => {
     if (!props.locale || props.locale === 'zh-CN') return zhCN as LocaleMessages
     if (props.locale === 'en-US') return enUS as LocaleMessages
-    return props.locale as LocaleMessages
+    // 对象形式：允许只传部分 key，缺的用中文兜底（深合并）
+    return mergeLocale(zhCN as LocaleMessages, props.locale as Record<string, unknown>)
 })
 
 // provide 一个响应式代理，子组件 inject 后可感知变化
