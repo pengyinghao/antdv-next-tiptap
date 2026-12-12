@@ -217,10 +217,12 @@ const createEditorOptions = (content: string | JSONContent): UseEditorOptions =>
     },
     onCreate: ({ editor: instance }) => {
         syncCharCount()
+        lastOutput.value = getOutput(instance as Editor)
         emit('create', instance as Editor)
     },
     onUpdate: (e) => {
         const output = getOutput(e.editor as Editor)
+        lastOutput.value = output
         modelValue.value = output
         emit('change', output, e.editor as Editor)
         emit('update', e.editor as Editor)
@@ -246,6 +248,8 @@ const editor = useEditor(createEditorOptions(parseInput(modelValue.value)))
 const charCount = ref(0)
 /** 词数（CharacterCount.words()） */
 const wordCount = ref(0)
+/** 最近一次从编辑器输出的内容，用于 modelValue 回流时快速短路 */
+const lastOutput = ref('')
 
 /** 同步字符 / 词数计数（CharacterCount 的 storage 不是响应式的，需要手动取） */
 const syncCharCount = () => {
@@ -318,6 +322,9 @@ watch(
 
 watch(modelValue, (value) => {
     if (!editor.value) return
+    // 自己 onUpdate 写出去的 modelValue 会回流一次：先比最近一次输出（O(1)），
+    // 避免每次都做一次完整 HTML 序列化
+    if (value === lastOutput.value) return
     if (getOutput(editor.value) === value) return
     editor.value.commands.setContent(parseInput(value))
 })
