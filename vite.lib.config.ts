@@ -89,6 +89,8 @@ export default defineConfig({
             '@': fileURLToPath(new URL('./src', import.meta.url))
         }
     },
+    // public/ 里只有 demo 站点的 favicon，组件库产物不需要，避免 dist 里混入静态资源
+    publicDir: false,
     build: {
         outDir: 'dist',
         lib: {
