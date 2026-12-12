@@ -327,6 +327,8 @@ watch(modelValue, (value) => {
     if (value === lastOutput.value) return
     if (getOutput(editor.value) === value) return
     editor.value.commands.setContent(parseInput(value))
+    // 外部 setContent 后同步字数（CharacterCount 的 storage 不是响应式的）
+    syncCharCount()
 })
 
 watch(

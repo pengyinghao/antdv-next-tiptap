@@ -46,4 +46,21 @@ describe('modelValue 回流与字数同步（C-09 / C-10）', () => {
         expect(editor.getHTML()).toContain('external')
         wrapper.unmount()
     })
+
+    it('[C-10] 外部 setContent 后字数统计立即同步', async () => {
+        const wrapper = mount(AEditor, {
+            props: { modelValue: '', wordCount: true }
+        })
+        await flush()
+        expect(wrapper.find('.editor-word-count').text()).toContain('0')
+
+        await wrapper.setProps({ modelValue: '<p>hello world</p>' })
+        await flush()
+
+        const text = wrapper.find('.editor-word-count').text()
+        expect(text).toContain('11')
+        expect(text).toContain('词数 2')
+
+        wrapper.unmount()
+    })
 })
