@@ -41,15 +41,40 @@
 
 ## 安装
 
+下列包覆盖 `src` 里真正 import 的全部 tiptap 包（它们都声明在 `package.json` 的 `peerDependencies` 里），缺一个都会在运行时找不到模块：
+
 ```bash
-pnpm add antdv-next-tiptap antdv-next @tiptap/core @tiptap/vue-3 @tiptap/pm @tiptap/starter-kit @tiptap/extensions vue
+pnpm add antdv-next-tiptap antdv-next vue \
+  @tiptap/core @tiptap/vue-3 @tiptap/pm @tiptap/extensions \
+  @tiptap/extension-blockquote @tiptap/extension-bold @tiptap/extension-bullet-list \
+  @tiptap/extension-code @tiptap/extension-code-block-lowlight @tiptap/extension-color \
+  @tiptap/extension-document @tiptap/extension-font-family @tiptap/extension-hard-break \
+  @tiptap/extension-heading @tiptap/extension-highlight @tiptap/extension-horizontal-rule \
+  @tiptap/extension-image @tiptap/extension-italic @tiptap/extension-link \
+  @tiptap/extension-list-item @tiptap/extension-ordered-list @tiptap/extension-paragraph \
+  @tiptap/extension-strike @tiptap/extension-table @tiptap/extension-task-item \
+  @tiptap/extension-task-list @tiptap/extension-text @tiptap/extension-text-align \
+  @tiptap/extension-text-style @tiptap/extension-underline
 ```
 
 也可以使用 npm：
 
 ```bash
-npm install antdv-next-tiptap antdv-next @tiptap/core @tiptap/vue-3 @tiptap/pm @tiptap/starter-kit @tiptap/extensions vue
+npm install antdv-next-tiptap antdv-next vue \
+  @tiptap/core @tiptap/vue-3 @tiptap/pm @tiptap/extensions \
+  @tiptap/extension-blockquote @tiptap/extension-bold @tiptap/extension-bullet-list \
+  @tiptap/extension-code @tiptap/extension-code-block-lowlight @tiptap/extension-color \
+  @tiptap/extension-document @tiptap/extension-font-family @tiptap/extension-hard-break \
+  @tiptap/extension-heading @tiptap/extension-highlight @tiptap/extension-horizontal-rule \
+  @tiptap/extension-image @tiptap/extension-italic @tiptap/extension-link \
+  @tiptap/extension-list-item @tiptap/extension-ordered-list @tiptap/extension-paragraph \
+  @tiptap/extension-strike @tiptap/extension-table @tiptap/extension-task-item \
+  @tiptap/extension-task-list @tiptap/extension-text @tiptap/extension-text-align \
+  @tiptap/extension-text-style @tiptap/extension-underline
 ```
+
+> 以上包均为 `peerDependencies`。如果使用 pnpm / npm 默认的 `auto-install-peers`，安装 `antdv-next-tiptap`
+> 时会自动补齐；显式写出来可以避免不同包管理器下的版本不一致。
 
 ## 快速开始
 
