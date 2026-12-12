@@ -5,8 +5,19 @@
 
 > 发布说明：打 tag 前先跑 `pnpm changeset:version`（会更新本文件与 `package.json` 的 `version`），
 > 再打 `vX.Y.Z` 并推送。**tag 必须与 `package.json` 的 `version` 完全一致**，否则 `publish.yml` 会直接失败。
+## 1.1.0
 
-## Unreleased
+### 必读：四个破坏性 / 行为变更
+
+1. **antdv-next peer 从 `^1.3.3` 升到 `^1.8.5`**：下游项目必须跟着升级 antdv-next，
+   否则主题 token、组件 API 与新样式变量可能对不上（tiptap 全家桶同步到 `^3.35.2`）。
+2. **全局类名收进 `.antdv-tiptap` 命名空间**：根节点与主要区域现在使用
+   `.antdv-tiptap` / `.antdv-tiptap-toolbar` / `-content` / `-word-count`，
+   旧的 `.editor` / `.editor-*` 保留为兼容别名；自定义样式请逐步迁移到新类名。
+3. **`wordCount` 传数字是硬上限**：超出上限的输入会被拒绝、粘贴会被截断，
+   初始内容超过上限会原样载入并在计数区标红提示；不再只是"允许超限后提示"。
+4. **`change` 事件新增第二个参数 `editor`**：`(value: string, editor: Editor)`，
+   原有只监听第一个参数的代码不受影响。
 
 ### Added
 
@@ -41,7 +52,6 @@
 - 构建产物体积守门（`pnpm check:dist`，进 CI）；引入 changesets 管理版本与 CHANGELOG
 - 根节点类名收进 `.antdv-tiptap` 命名空间（`.antdv-tiptap-toolbar` / `-content` / `-word-count` 等），
   `.editor` / `.editor-*` 保留一层兼容别名；旧样式无需改，新样式建议用 `.antdv-tiptap`
-
 - `disabledPlugins`、`wordCount`（数字上限）、`uploadImage` / `uploadVideo`、`editable`、`locale` 等 props 支持运行时修改
   （扩展或上限变化会重建编辑器，内容保留）
 - 视频未传 `uploadVideo` 时不再展示「本地上传」入口，也不再回退到 base64；本地上传单文件上限 100MB
