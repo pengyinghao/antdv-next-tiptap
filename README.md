@@ -144,7 +144,9 @@ const content = ref('')
 | `locale`          | `'zh-CN' \| 'en-US' \| LocaleMessages` | `'zh-CN'`   | 界面语言；可传内置语言标识，也可传完整的自定义消息对象       |
 | `disabledPlugins` | `PluginName[]`                          | `[]`        | 需要禁用的插件名称列表                                       |
 | `uploadImage`     | `UploadFn`                              | `undefined` | 自定义图片上传函数；未提供时图片以 base64 内嵌（上限 10MB）  |
-| `uploadVideo`     | `UploadFn`                              | `undefined` | 自定义视频上传函数；未提供时只保留「插入视频地址」，无本地上传入口；上传上限 100MB |
+| `uploadVideo`     | `UploadFn`                              | `undefined` | 自定义视频上传函数；未提供时只保留「插入视频地址」，无本地上传入口 |
+| `maxImageSize`    | `number`                                | `10485760`（10MB） | 图片单文件体积上限（字节），超限 `a-message.error` 提示 |
+| `maxVideoSize`    | `number`                                | `104857600`（100MB） | 视频单文件体积上限（字节），超限 `a-message.error` 提示 |
 | `wordCount`       | `true \| number`                        | `undefined` | 字符计数；传入数字时同时限制最大字符数                       |
 | `plugins`         | `EditorPlugin[]`                        | `[]`        | 额外注入的插件（扩展 + 工具栏），追加到内置插件之后          |
 | `extensions`      | `AnyExtension[]`                        | `[]`        | 额外注入的 Tiptap 扩展，只加能力不加工具栏按钮               |

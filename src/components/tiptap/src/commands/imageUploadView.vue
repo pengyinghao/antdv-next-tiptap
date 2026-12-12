@@ -13,7 +13,7 @@ import DeleteBinLine from '@/assets/icons/ri--delete-bin-line.svg'
 import ImageLineIcon from '@/assets/icons/ri--image-line.svg'
 import { useLocale } from '@/composables/useLocale'
 
-import { uploadImageKey } from '../injectionKeys'
+import { maxImageSizeKey, uploadImageKey } from '../injectionKeys'
 import { MAX_IMAGE_SIZE, toMB } from '../uploadLimits'
 import { takePendingUpload } from './pendingUploads'
 
@@ -38,8 +38,8 @@ const beforeUpload = (file: File) => {
         message.error(t('uploadTypeNotAllowed'))
         return false
     }
-    if (file.size > MAX_IMAGE_SIZE) {
-        message.error(`${t('uploadFileTooLarge')}（${toMB(MAX_IMAGE_SIZE)}）`)
+    if (file.size > maxImageSize.value) {
+        message.error(`${t('uploadFileTooLarge')}（${toMB(maxImageSize.value)}）`)
         return false
     }
     return true
@@ -61,6 +61,8 @@ const readAsDataURL = (file: File, onProgress?: (percent: number) => void) =>
 
 // 注入上传函数（Ref，运行时替换 prop 即时生效）
 const uploadImage = inject(uploadImageKey, undefined)
+// 体积上限由 maxImageSize prop 提供（Ref），默认 10MB
+const maxImageSize = inject(maxImageSizeKey, ref(MAX_IMAGE_SIZE))
 
 // 上传状态
 const uploading = ref(false)

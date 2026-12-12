@@ -13,7 +13,7 @@ import DeleteBinLine from '@/assets/icons/ri--delete-bin-line.svg'
 import VideoLineIcon from '@/assets/icons/ri--video-line.svg'
 import { useLocale } from '@/composables/useLocale'
 
-import { uploadVideoKey } from '../injectionKeys'
+import { maxVideoSizeKey, uploadVideoKey } from '../injectionKeys'
 import { MAX_VIDEO_SIZE, toMB } from '../uploadLimits'
 
 const props = defineProps(nodeViewProps)
@@ -22,6 +22,8 @@ const { t } = useLocale()
 
 // 注入上传函数（Ref，运行时替换 prop 即时生效）
 const uploadVideo = inject(uploadVideoKey, undefined)
+// 体积上限由 maxVideoSize prop 提供（Ref），默认 100MB
+const maxVideoSize = inject(maxVideoSizeKey, ref(MAX_VIDEO_SIZE))
 
 // 上传状态
 const uploading = ref(false)
@@ -44,8 +46,8 @@ const beforeUpload = (file: File) => {
         message.error(t('uploadTypeNotAllowed'))
         return false
     }
-    if (file.size > MAX_VIDEO_SIZE) {
-        message.error(`${t('uploadFileTooLarge')}（${toMB(MAX_VIDEO_SIZE)}）`)
+    if (file.size > maxVideoSize.value) {
+        message.error(`${t('uploadFileTooLarge')}（${toMB(maxVideoSize.value)}）`)
         return false
     }
     return true

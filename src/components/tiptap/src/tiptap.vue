@@ -19,8 +19,15 @@ import { registerPendingUpload } from './commands/pendingUploads'
 import TableToolbar from './commands/tableToolbar.vue'
 import TextBubbleMenu from './commands/textBubbleMenu.vue'
 import { defaultPlugins } from './extensions'
-import { editableKey, uploadImageKey, uploadVideoKey } from './injectionKeys'
+import {
+    editableKey,
+    maxImageSizeKey,
+    maxVideoSizeKey,
+    uploadImageKey,
+    uploadVideoKey
+} from './injectionKeys'
 import ToolbarItem from './toolbarItem.vue'
+import { MAX_IMAGE_SIZE, MAX_VIDEO_SIZE } from './uploadLimits'
 import './tiptap.scss'
 
 const emit = defineEmits<{
@@ -59,7 +66,9 @@ const props = withDefaults(defineProps<EditorProps>(), {
     // （否则 props.wordCount 会变成 false，导致字数统计一直显示；props.toolbar 变成 false，工具栏直接消失）
     wordCount: undefined,
     toolbar: undefined,
-    bubbleMenu: undefined
+    bubbleMenu: undefined,
+    maxImageSize: MAX_IMAGE_SIZE,
+    maxVideoSize: MAX_VIDEO_SIZE
 })
 
 const rootEl = ref<HTMLElement>()
@@ -83,6 +92,8 @@ provide(localeKey, reactiveLocale)
 provide(uploadImageKey, toRef(props, 'uploadImage'))
 provide(uploadVideoKey, toRef(props, 'uploadVideo'))
 provide(editableKey, toRef(props, 'editable'))
+provide(maxImageSizeKey, toRef(props, 'maxImageSize'))
+provide(maxVideoSizeKey, toRef(props, 'maxVideoSize'))
 
 const activePlugins = computed(() =>
     [...defaultPlugins, ...(props.plugins ?? [])].filter(

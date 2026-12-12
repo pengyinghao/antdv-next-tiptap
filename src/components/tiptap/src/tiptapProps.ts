@@ -96,6 +96,16 @@ export interface EditorProps {
      */
     uploadVideo?: UploadFn
     /**
+     * 图片单文件体积上限（字节），默认 10MB；与 uploadVideo 的上限口径一致，超限会 message.error 提示
+     * @example 5 * 1024 * 1024
+     */
+    maxImageSize?: number
+    /**
+     * 视频单文件体积上限（字节），默认 100MB；超限会 message.error 提示
+     * @example 50 * 1024 * 1024
+     */
+    maxVideoSize?: number
+    /**
      * 空内容占位提示，透传给 Tiptap Placeholder 扩展；不传则不启用
      * @example '请输入内容…'
      */
