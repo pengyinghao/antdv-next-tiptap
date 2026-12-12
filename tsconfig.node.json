@@ -1,15 +1,13 @@
 // TSConfig for modules that run in Node.js environment via either transpilation or type-stripping.
 {
   "extends": "@tsconfig/node24/tsconfig.json",
-  "include": [
-    "vite.config.*",
-    "vitest.config.*",
-    "cypress.config.*",
-    "nightwatch.conf.*",
-    "playwright.config.*",
-    "eslint.config.*"
-  ],
+  "include": ["vite.config.*", "vitest.config.*", "uno.config.ts"],
   "compilerOptions": {
+    // 构建期用 Node 24 的类型，但产物要能跑在 package.json engines 允许的最低版本（Node 20.19），
+    // 所以 target / lib 固定到 es2022，避免生成只有新 Node 才支持的语法。
+    "target": "es2022",
+    "lib": ["es2022"],
+
     // Most tools use transpilation instead of Node.js's native type-stripping.
     // Bundler mode provides a smoother developer experience.
     "module": "preserve",
