@@ -73,11 +73,17 @@ const progress = ref(0)
 const replaceWithImage = (src: string) => {
     const pos = props.getPos()
     if (typeof pos !== 'number' || !props.editor) return
-    const imageType = props.editor.state.schema.nodes['image']
+    const { state, view } = props.editor
+    const imageType = state.schema.nodes['image']
     if (!imageType) return
-    props.editor.view.dispatch(
-        props.editor.state.tr.replaceWith(pos, pos + props.node.nodeSize, imageType.create({ src }))
-    )
+    // 用当前 doc 里的节点长度，而不是 props.node.nodeSize：节点视图可能持有旧快照
+    const nodeSize = state.doc.nodeAt(pos)?.nodeSize ?? props.node.nodeSize
+    const image = imageType.create({ src })
+    // image 是 inline 节点、占位节点是 block，直接替换会在 doc 顶层留下非法的 inline 节点，
+    // 这里用段落包一层（占位节点通常就在顶层）
+    const paragraphType = state.schema.nodes['paragraph']
+    const replacement = paragraphType ? paragraphType.create(null, image) : image
+    view.dispatch(state.tr.replaceWith(pos, pos + nodeSize, replacement))
 }
 
 interface UploadHooks {

@@ -59,11 +59,12 @@ const replaceWithVideo = (src: string) => {
     const pos = props.getPos()
     if (typeof pos !== 'number' || !props.editor) return
     // 注意：节点名是 nativeVideo（见 extensions/videoNode.ts），不是 video
-    const videoType = props.editor.state.schema.nodes['nativeVideo']
+    const { state, view } = props.editor
+    const videoType = state.schema.nodes['nativeVideo']
     if (!videoType) return
-    props.editor.view.dispatch(
-        props.editor.state.tr.replaceWith(pos, pos + props.node.nodeSize, videoType.create({ src }))
-    )
+    // 用当前 doc 里的节点长度，而不是 props.node.nodeSize：节点视图可能持有旧快照
+    const nodeSize = state.doc.nodeAt(pos)?.nodeSize ?? props.node.nodeSize
+    view.dispatch(state.tr.replaceWith(pos, pos + nodeSize, videoType.create({ src })))
 }
 
 interface UploadHooks {

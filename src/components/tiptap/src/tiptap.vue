@@ -13,6 +13,7 @@ import { enUS, localeKey, zhCN } from '@/locales'
 
 import type { AEditorExpose, EditorProps } from './tiptapProps'
 
+import { registerPendingUpload } from './commands/pendingUploads'
 import TableToolbar from './commands/tableToolbar.vue'
 import TextBubbleMenu from './commands/textBubbleMenu.vue'
 import { defaultPlugins } from './extensions'
@@ -95,26 +96,20 @@ const extensions = computed(() => [
 const toolbarItems = computed(() => activePlugins.value.flatMap((p) => p.toolbar ?? []))
 
 /**
- * 将 File 对象作为图片插入编辑器。
- * 若外部提供了 uploadImage，则上传后取 URL；否则转 base64 直接嵌入。
+ * 粘贴 / 拖拽图片文件时：插入一个 imageUpload 占位节点，并把 File 登记到内存里。
+ * 占位节点的 NodeView（imageUploadView）会在挂载后自动上传、展示进度条，
+ * 失败时用 a-message.error 提示并保留 console.error（不吞异常），成功后替换成真实图片节点。
+ * 这样粘贴 / 拖拽与工具栏「本地上传」共用同一套逻辑。
  */
-const insertImageFromFile = (view: EditorView, file: File, pos?: number) => {
-    const doInsert = (src: string) => {
-        const node = view.state.schema.nodes.image?.create({ src })
-        if (!node) return
-        const tr =
-            pos !== undefined
-                ? view.state.tr.insert(pos, node)
-                : view.state.tr.replaceSelectionWith(node)
-        view.dispatch(tr)
-    }
-    if (props.uploadImage) {
-        props.uploadImage(file, () => {}).then(doInsert)
-    } else {
-        const reader = new FileReader()
-        reader.onload = (e) => doInsert(e.target?.result as string)
-        reader.readAsDataURL(file)
-    }
+const insertImagePlaceholder = (view: EditorView, file: File, pos?: number) => {
+    const nodeType = view.state.schema.nodes['imageUpload']
+    if (!nodeType) return
+    const node = nodeType.create({ pendingId: registerPendingUpload(file) })
+    const tr =
+        pos !== undefined
+            ? view.state.tr.insert(pos, node)
+            : view.state.tr.replaceSelectionWith(node)
+    view.dispatch(tr)
 }
 
 /** useEditor 选项：@tiptap/vue-3 v3 的类型里没有 immediatelyRender，这里做一次前向兼容扩展 */
@@ -141,7 +136,7 @@ const createEditorOptions = (content: string | JSONContent): UseEditorOptions =>
             const file = imageItem.getAsFile()
             if (!file) return false
             event.preventDefault()
-            insertImageFromFile(view, file)
+            insertImagePlaceholder(view, file)
             return true
         },
         // 拖拽外部图片文件到编辑器时插入到落点位置；moved=true 表示编辑器内部拖拽，跳过
@@ -153,7 +148,7 @@ const createEditorOptions = (content: string | JSONContent): UseEditorOptions =>
             if (!imageFile) return false
             event.preventDefault()
             const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos
-            insertImageFromFile(view, imageFile, pos)
+            insertImagePlaceholder(view, imageFile, pos)
             return true
         }
     },
