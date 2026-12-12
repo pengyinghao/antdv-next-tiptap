@@ -92,5 +92,8 @@ describe('事件（P1-04）', () => {
 
         expect(destroySpy).toHaveBeenCalledTimes(1)
         expect((destroySpy.mock.calls[0] as unknown[])[0]).toBe(editor)
+        // main 侧补充的意图：Vue 3.6 起卸载阶段 emit 不会进入 wrapper.emitted()，
+        // 所以直接断言编辑器实例已被销毁
+        expect(editor.isDestroyed).toBe(true)
     })
 })

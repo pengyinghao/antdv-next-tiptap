@@ -48,7 +48,7 @@ const triggerPaste = (wrapper: VueWrapper, file: File) => {
 const triggerDrop = (wrapper: VueWrapper, file: File) => {
     const editor = getEditor(wrapper)
     // jsdom 没实现 elementFromPoint，posAtCoords 会抛错，这里固定一个落点
-    editor.view.posAtCoords = () => ({ pos: 2, inside: -1, affinity: 0 })
+    editor.view.posAtCoords = () => ({ pos: 2, inside: -1, affinity: 0 as const })
     const event = {
         dataTransfer: { files: [file] },
         clientX: 0,
