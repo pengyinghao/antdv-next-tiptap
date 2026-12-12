@@ -44,8 +44,7 @@ const value = ref(`<h2 style="text-align: center">Welcome To Antv Next Tiptap Ed
 </p>
 <p>
 </p>
-<p>You can switch to
-  <strong>Code View </strong>💻 mode and toggle
+<p>You can toggle
   <strong>Fullscreen</strong> 📺 in this demo.
 </p>
 <p>
