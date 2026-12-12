@@ -54,10 +54,4 @@ const resolvedTitle = computed(() => {
     </a-tooltip>
 </template>
 
-<style lang="scss" scoped>
-
-    &.disabled {
-        @apply opacity-30 cursor-not-allowed pointer-events-none;
-    }
-}
-</style>
+<style lang="scss" scoped></style>

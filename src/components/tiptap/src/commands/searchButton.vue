@@ -143,7 +143,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss" scoped>
-}
 
 .search-panel {
     @apply flex flex-col gap-8px pt-4px;
