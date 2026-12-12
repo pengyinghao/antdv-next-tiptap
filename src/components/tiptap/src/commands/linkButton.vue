@@ -108,7 +108,6 @@ const handleCancel = () => {
 </template>
 
 <style lang="scss" scoped>
-
 .link-form {
     @apply pt-16px;
 }
