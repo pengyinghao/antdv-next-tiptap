@@ -1,7 +1,9 @@
 import type { FocusPosition, JSONContent } from '@tiptap/core'
-import type { Editor } from '@tiptap/vue-3'
+import type { AnyExtension, Editor } from '@tiptap/vue-3'
 
 import type { LocaleMessages } from '@/locales'
+
+import type { EditorPlugin, ToolbarItem } from './extensions/types'
 
 export type PluginName =
     | 'undoRedo'
@@ -98,6 +100,23 @@ export interface EditorProps {
      * @example 500
      */
     wordCount?: true | number
+    /**
+     * 额外注入的插件（扩展 + 工具栏），会追加到内置插件之后，同样受 disabledPlugins 约束
+     * @example [{ name: 'mention', extensions: [Mention], toolbar: [{ type: 'component', render: (editor) => h(MentionButton, { editor }) }] }]
+     */
+    plugins?: EditorPlugin[]
+    /**
+     * 额外注入的 Tiptap 扩展（只加能力，不额外插入工具栏按钮）
+     * @example [Placeholder.configure({ placeholder: '请输入' })]
+     */
+    extensions?: AnyExtension[]
+    /**
+     * 自定义工具栏
+     * - 传 `ToolbarItem[]`：完全替换内置工具栏
+     * - 传 `false`：隐藏工具栏
+     * - 不传：使用内置插件自带的工具栏
+     */
+    toolbar?: ToolbarItem[] | false
     /**
      * 输出格式，默认 'html'
      * - 'html'：modelValue 为 HTML 字符串

@@ -34,7 +34,11 @@ const modelValue = defineModel('modelValue', { type: String })
 const props = withDefaults(defineProps<EditorProps>(), {
     height: 300,
     editable: true,
-    outputFormat: 'html'
+    outputFormat: 'html',
+    // 下面是「可选布尔 / 联合类型」prop：显式给 undefined，避免 Vue 对未传的 Boolean 类型做 false 强转
+    // （否则 props.wordCount 会变成 false，导致字数统计一直显示；props.toolbar 变成 false，工具栏直接消失）
+    wordCount: undefined,
+    toolbar: undefined
 })
 
 useHighlighter()
@@ -57,7 +61,9 @@ provide(uploadVideoKey, toRef(props, 'uploadVideo'))
 provide(editableKey, toRef(props, 'editable'))
 
 const activePlugins = computed(() =>
-    defaultPlugins.filter((p) => !p.name || !props.disabledPlugins?.includes(p.name))
+    [...defaultPlugins, ...(props.plugins ?? [])].filter(
+        (p) => !p.name || !props.disabledPlugins?.includes(p.name)
+    )
 )
 /** table 扩展是否可用 */
 const tableEnabled = computed(() => activePlugins.value.some((p) => p.name === 'table'))
@@ -85,15 +91,26 @@ const wordCountLimit = computed(() =>
 /**
  * 可以用的扩展。CharacterCount 始终安装（limit 为 null 时只统计不限制），
  * 这样运行时把 wordCount 在 true / 数字之间切换都能生效。
+ * props.extensions 用于宿主注入纯扩展（不挂工具栏）。
  * 注意：Tiptap 在创建 ProseMirror 插件时就把扩展 options 快照下来了，
- * 所以上限变化必须重建编辑器（见 extensionSignature）。
+ * 所以扩展集合变化必须重建编辑器（见 extensionSignature）。
  */
-const extensions = computed(() => [
+const editorExtensions = computed(() => [
     ...activePlugins.value.flatMap((p) => p.extensions),
+    ...(props.extensions ?? []),
     CharacterCount.configure({ limit: wordCountLimit.value })
 ])
-/** 工具栏 */
-const toolbarItems = computed(() => activePlugins.value.flatMap((p) => p.toolbar ?? []))
+/**
+ * 工具栏：
+ * - props.toolbar === false：隐藏
+ * - props.toolbar 是数组：完全替换内置工具栏
+ * - 否则用插件自带的工具栏
+ */
+const toolbarItems = computed(() => {
+    if (props.toolbar === false) return []
+    if (props.toolbar) return props.toolbar
+    return activePlugins.value.flatMap((p) => p.toolbar ?? [])
+})
 
 /**
  * 粘贴 / 拖拽图片文件时：插入一个 imageUpload 占位节点，并把 File 登记到内存里。
@@ -124,7 +141,7 @@ const createEditorOptions = (content: string | JSONContent): UseEditorOptions =>
      */
     immediatelyRender: false,
     content,
-    extensions: extensions.value,
+    extensions: editorExtensions.value,
     editable: props.editable,
     editorProps: {
         // 粘贴时拦截图片文件，优先走自定义上传逻辑
@@ -180,7 +197,7 @@ const syncCharCount = () => {
  * Tiptap 不支持热替换扩展，只能销毁后用同一份配置重新创建。
  */
 const extensionSignature = computed(() =>
-    [...extensions.value.map((e) => e.name), `charLimit:${wordCountLimit.value}`].join('|')
+    [...editorExtensions.value.map((e) => e.name), `charLimit:${wordCountLimit.value}`].join('|')
 )
 
 const recreateEditor = async () => {
@@ -250,7 +267,7 @@ defineExpose<AEditorExpose>({
 <template>
     <a-app>
         <div class="editor">
-            <div class="editor-toolbar">
+            <div v-if="props.toolbar !== false" class="editor-toolbar">
                 <template v-for="(item, i) in toolbarItems" :key="i">
                     <a-divider v-if="'divider' in item" orientation="vertical" />
                     <ToolbarItem v-else-if="editor" :item="item" :editor="editor" />

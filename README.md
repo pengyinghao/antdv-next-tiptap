@@ -140,6 +140,9 @@ const content = ref('')
 | `uploadImage`     | `UploadFn`                              | `undefined` | 自定义图片上传函数；未提供时图片以 base64 内嵌（上限 10MB）  |
 | `uploadVideo`     | `UploadFn`                              | `undefined` | 自定义视频上传函数；未提供时只保留「插入视频地址」，无本地上传入口；上传上限 100MB |
 | `wordCount`       | `true \| number`                        | `undefined` | 字符计数；传入数字时同时限制最大字符数                       |
+| `plugins`         | `EditorPlugin[]`                        | `[]`        | 额外注入的插件（扩展 + 工具栏），追加到内置插件之后          |
+| `extensions`      | `AnyExtension[]`                        | `[]`        | 额外注入的 Tiptap 扩展，只加能力不加工具栏按钮               |
+| `toolbar`         | `ToolbarItem[] \| false`               | `undefined` | 传数组替换内置工具栏，传 `false` 隐藏工具栏                  |
 
 ```ts
 type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<string>
@@ -250,6 +253,49 @@ const handleSubmit = async () => {
 | `fontSize`       | 字号                 |
 | `print`          | 打印                 |
 | `fullscreen`     | 全屏模式             |
+
+## 自定义扩展与工具栏
+
+`plugins` 用于「扩展 + 工具栏」一起注入，`extensions` 只加能力不加按钮，`toolbar` 可以整块替换或隐藏内置工具栏。
+
+```vue
+<template>
+  <AEditor v-model="content" :plugins="[mentionPlugin]" :extensions="[Placeholder.configure({ placeholder: '说点什么…' })]" />
+</template>
+
+<script setup lang="ts">
+import Mention from '@tiptap/extension-mention'
+import Placeholder from '@tiptap/extension-placeholder'
+import { h } from 'vue'
+import { AEditor, type EditorPlugin } from 'antdv-next-tiptap'
+import MentionSuggestion from './MentionSuggestion.vue'
+
+const mentionPlugin: EditorPlugin = {
+  extensions: [Mention.configure({ suggestion: { items: () => ['Ada', 'Linus'] } })],
+  toolbar: [
+    { divider: true },
+    {
+      type: 'component',
+      render: (editor) => h('button', { onClick: () => editor.chain().focus().insertContent('@').run() }, '@')
+    }
+  ]
+}
+</script>
+```
+
+只保留自定义工具条：
+
+```vue
+<AEditor v-model="content" :toolbar="[{ type: 'component', render: (editor) => h(MyToolbar, { editor }) }]" />
+```
+
+隐藏工具栏：
+
+```vue
+<AEditor v-model="content" :toolbar="false" />
+```
+
+> `plugins` 里的插件也会受 `disabledPlugins` 约束（按 `EditorPlugin.name` 过滤）。
 
 ## 国际化
 
