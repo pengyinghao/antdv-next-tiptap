@@ -48,6 +48,25 @@ describe('仓库配置兜底（C-05 / C-06 / C-08 / C-12 / P2-12 / P2-13 / P2-14
         expect(ci).toContain('pnpm check:dist')
     })
 
+    it('[P2-11] 主入口 + /locales 子入口都声明了 import 与 types', () => {
+        const exportsMap = (
+            JSON.parse(read('package.json')) as {
+                exports: Record<string, string | Record<string, string>>
+            }
+        ).exports
+
+        for (const [key, value] of Object.entries(exportsMap)) {
+            if (typeof value === 'string') continue
+            expect({ key, import: typeof value.import }).toEqual({ key, import: 'string' })
+            expect({ key, types: typeof value.types }).toEqual({ key, types: 'string' })
+        }
+        expect(Object.keys(exportsMap)).toContain('./locales')
+
+        // check-dist 要同时校验 import 与 types 指向的文件
+        const script = read('scripts/check-dist.mjs')
+        expect(script).toContain('exports["${key}"].${kind}')
+    })
+
     it('[C-05] 体积守门脚本存在并设置了 mjs / css 预算', () => {
         const script = read('scripts/check-dist.mjs')
         expect(script).toContain("file: 'dist/index.mjs'")

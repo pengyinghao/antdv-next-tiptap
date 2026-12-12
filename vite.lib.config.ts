@@ -98,9 +98,13 @@ export default defineConfig({
     build: {
         outDir: 'dist',
         lib: {
-            entry: fileURLToPath(new URL('./src/components/index.ts', import.meta.url)),
+            // 两个入口：主入口 + /locales 子路径（样式仍只从主入口产出 index.css）
+            entry: {
+                index: fileURLToPath(new URL('./src/components/index.ts', import.meta.url)),
+                locales: fileURLToPath(new URL('./src/locales/index.ts', import.meta.url))
+            },
             formats: ['es'],
-            fileName: () => 'index.mjs'
+            fileName: (_format, entryName) => `${entryName}.mjs`
         },
         rollupOptions: {
             checks: {

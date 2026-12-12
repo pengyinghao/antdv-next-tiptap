@@ -78,6 +78,12 @@ describe('文档与源码一致（P1-16）', () => {
         expect(readme).toContain('^3.35.2')
     })
 
+    it('[P2-11] README 记录语言按需注册与 /locales 子路径', () => {
+        expect(readme).toContain('registerLanguage')
+        expect(readme).toContain('antdv-next-tiptap/locales')
+        expect(readme).toContain('lowlight')
+    })
+
     it('[P1-16] README 记录 tooltipDelay 默认值，且与常量一致（不写死数字）', () => {
         expect(readme).toContain('`tooltipDelay`')
         expect(readme).toContain(String(TOOLTIP_ENTER_DELAY))

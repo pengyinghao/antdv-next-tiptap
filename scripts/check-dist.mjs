@@ -17,8 +17,11 @@ const failures = []
 /** 体积预算：留出约 10% 余量，超了就是引入新依赖或没按需打包 */
 // 用十进制 kB，和 vite build 的输出口径保持一致
 const BUDGETS = [
-    { file: 'dist/index.mjs', max: 360 * 1000, maxGzip: 105 * 1000 },
-    { file: 'dist/index.css', max: 40 * 1000, maxGzip: 8 * 1000 }
+    // lowlight 只注册常用语言后大幅收紧（181 kB / gzip 48 kB -> 预算 220 kB / 65 kB）
+    { file: 'dist/index.mjs', max: 220 * 1000, maxGzip: 65 * 1000 },
+    { file: 'dist/index.css', max: 32 * 1000, maxGzip: 6 * 1000 },
+    // /locales 子入口 + 共享 chunk 也要有上限
+    { file: 'dist/locales.mjs', max: 10 * 1000, maxGzip: 3 * 1000 }
 ]
 
 const kb = (bytes) => `${(bytes / 1000).toFixed(2)} kB`
@@ -67,9 +70,14 @@ if (!existsSync(typesDir)) {
 
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
 for (const [key, value] of Object.entries(pkg.exports ?? {})) {
-    const target = typeof value === 'string' ? value : value.import
-    if (target && !existsSync(resolve(root, target))) {
-        failures.push(`package.json exports["${key}"] 指向不存在的文件：${target}`)
+    const targets = typeof value === 'string' ? [value] : Object.entries(value)
+    for (const [kind, target] of targets) {
+        if (typeof target !== 'string') continue
+        if (!existsSync(resolve(root, target))) {
+            failures.push(
+                `package.json exports["${key}"].${kind} 指向不存在的文件：${target}`
+            )
+        }
     }
 }
 if (pkg.types && !existsSync(resolve(root, pkg.types))) {

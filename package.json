@@ -9,6 +9,10 @@
       "import": "./dist/index.mjs",
       "types": "./dist/types/index.d.ts"
     },
+    "./locales": {
+      "import": "./dist/locales.mjs",
+      "types": "./dist/types/locales/index.d.ts"
+    },
     "./index.css": "./dist/index.css"
   },
   "files": [

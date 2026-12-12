@@ -92,6 +92,17 @@ const content = ref('<h2>欢迎使用 Antdv Next Tiptap</h2><p>开始编辑内�
 </script>
 ```
 
+### 子路径导出
+
+除主入口外，语言包也可以单独引入（避免把编辑器本体一起带进来做按需代码分割）：
+
+```ts
+import { zhCN, enUS, mergeLocale } from 'antdv-next-tiptap/locales'
+import type { LocaleMessages, LocaleOverride } from 'antdv-next-tiptap/locales'
+```
+
+`package.json` 里为每个子入口同时声明 `import` 与 `types`，`pnpm check:dist` 会校验它们指向的文件存在。
+
 ### 按需引入
 
 ```vue
@@ -469,6 +480,22 @@ const myLocale: LocaleOverride = {
 ```vue
 <AEditor v-model="content" :bubble-menu="false" />
 ```
+
+### 代码块语法高亮
+
+代码块默认只注册常用语言（`javascript` / `typescript` / `html`（xml 别名）/ `css` / `json` / `bash` /
+`markdown` / `shell`），而不是 lowlight 的全量 `common`，避免把用不到的语言打进包里。
+需要额外语言时用入口导出的 `registerLanguage` 注册：
+
+```ts
+import python from 'highlight.js/lib/languages/python'
+import { registerLanguage } from 'antdv-next-tiptap'
+
+// 只需注册一次（全局生效），之后代码块里写 ```python 即可高亮
+registerLanguage('python', python)
+```
+
+`lowlight` 实例本身也从入口导出，可用于自定义渲染或查询已注册语言。
 
 ### JSON 输出
 
