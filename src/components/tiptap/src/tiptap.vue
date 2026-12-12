@@ -10,6 +10,7 @@ import { computed, nextTick, provide, reactive, ref, toRef, watch } from 'vue'
 import type { LocaleMessages } from '@/locales'
 
 import { useHighlighter } from '@/composables/useHighlight'
+import { useThemeMode } from '@/composables/useThemeMode'
 import { enUS, localeKey, zhCN } from '@/locales'
 
 import type { AEditorExpose, EditorProps } from './tiptapProps'
@@ -53,6 +54,7 @@ const props = withDefaults(defineProps<EditorProps>(), {
     height: 300,
     editable: true,
     outputFormat: 'html',
+    theme: 'auto',
     // 下面是「可选布尔 / 联合类型」prop：显式给 undefined，避免 Vue 对未传的 Boolean 类型做 false 强转
     // （否则 props.wordCount 会变成 false，导致字数统计一直显示；props.toolbar 变成 false，工具栏直接消失）
     wordCount: undefined,
@@ -60,7 +62,10 @@ const props = withDefaults(defineProps<EditorProps>(), {
     bubbleMenu: undefined
 })
 
-useHighlighter()
+const rootEl = ref<HTMLElement>()
+const { isDark } = useThemeMode(() => props.theme)
+// highlight.js 主题由 .editor 上的 --tiptap-highlight-theme* 变量驱动
+useHighlighter({ target: rootEl, isDark })
 
 // 解析 locale prop → 响应式，locale 切换时子组件自动更新
 const resolvedLocale = computed<LocaleMessages>(() => {
@@ -323,7 +328,7 @@ defineExpose<AEditorExpose>({
 
 <template>
     <a-app>
-        <div class="editor">
+        <div ref="rootEl" class="editor" :class="{ 'tiptap-dark': isDark }">
             <div v-if="props.toolbar !== false" class="editor-toolbar">
                 <template v-for="(item, i) in toolbarItems" :key="i">
                     <a-divider v-if="'divider' in item" orientation="vertical" />

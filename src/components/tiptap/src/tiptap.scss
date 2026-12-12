@@ -1,15 +1,38 @@
-html.dark {
-    --tiptap-sb-thumb: rgba(255, 255, 255, 0.2);
-    --tiptap-sb-thumb-active: rgba(255, 255, 255, 0.4);
-}
-
+// ── 编辑区主题变量 ────────────────────────────────────────────────
+// 宿主可以在 .editor（或更高层）覆盖这些变量来自定义外观；
+// --tiptap-highlight-theme* 的值可以是内置名 github / github-dark，或完整 CSS URL。
 .editor {
+    --tiptap-bg: var(--ant-color-bg-container);
+    --tiptap-text: var(--ant-color-text);
+    --tiptap-text-secondary: var(--ant-color-text-secondary);
+    --tiptap-border: var(--ant-color-border-secondary);
+    --tiptap-code-bg: var(--ant-color-fill-secondary);
+    --tiptap-link: var(--ant-color-primary);
+    --tiptap-error: var(--ant-color-error);
+    --tiptap-sb-thumb: rgba(0, 0, 0, 0.2);
+    --tiptap-sb-thumb-active: rgba(0, 0, 0, 0.4);
+    --tiptap-highlight-theme: github;
+    --tiptap-highlight-theme-dark: github-dark;
+
+    // 深色：由 theme prop / ConfigProvider darkAlgorithm / html.dark 驱动（tiptap.vue 打标）
+    &.tiptap-dark {
+        --tiptap-bg: #141414;
+        --tiptap-text: rgba(255, 255, 255, 0.85);
+        --tiptap-text-secondary: rgba(255, 255, 255, 0.65);
+        --tiptap-border: #303030;
+        --tiptap-code-bg: rgba(255, 255, 255, 0.08);
+        --tiptap-sb-thumb: rgba(255, 255, 255, 0.2);
+        --tiptap-sb-thumb-active: rgba(255, 255, 255, 0.4);
+    }
+
     @apply rounded-8px w-full bg-container transition-base;
-    border: 1px solid var(--ant-color-border-secondary);
+    color: var(--tiptap-text);
+    background-color: var(--tiptap-bg);
+    border: 1px solid var(--tiptap-border);
 
     &:fullscreen {
         @apply rounded-none flex flex-col overflow-hidden;
-        background: var(--ant-color-bg-container);
+        background: var(--tiptap-bg);
 
         .editor-content {
             flex: 1;
@@ -24,7 +47,7 @@ html.dark {
     &-toolbar {
         @apply px-ant-sm pt-ant-sm pb-ant-xs box-border;
         @apply flex items-center flex-wrap gap-2px;
-        border-bottom: 1px solid var(--ant-color-border-secondary);
+        border-bottom: 1px solid var(--tiptap-border);
     }
 
     &-content {
@@ -164,17 +187,18 @@ html.dark {
             }
 
             a {
-                color: var(--ant-color-primary);
+                color: var(--tiptap-link);
                 cursor: pointer;
             }
 
             blockquote {
                 @apply pl-12px my-8px text-text-secondary box-border;
-                border-left: 3px solid var(--ant-color-border-secondary);
+                border-left: 3px solid var(--tiptap-border);
             }
 
             hr {
-                @apply border-none h-1px my-12px bg-border-secondary;
+                @apply border-none h-1px my-12px;
+                background-color: var(--tiptap-border);
             }
 
             img {
@@ -185,7 +209,8 @@ html.dark {
             }
 
             pre {
-                @apply bg-ant-fill-secondary rounded-6px p-12px my-8px;
+                @apply rounded-6px p-12px my-8px;
+                background-color: var(--tiptap-code-bg);
 
                 code {
                     @apply font-mono text-13px;
@@ -196,12 +221,13 @@ html.dark {
 
     &-word-count {
         @apply text-right px-ant-sm py-ant-xs text-12px;
-        color: var(--ant-color-text-tertiary);
-        border-top: 1px solid var(--ant-color-border-secondary);
+        // text-secondary 的对比度 ≥ 4.5:1（原来用 tertiary 偏低，P1-11 对比度检查时调整）
+        color: var(--tiptap-text-secondary);
+        border-top: 1px solid var(--tiptap-border);
 
         // 超出 wordCount 上限
         &.is-over {
-            color: var(--ant-color-error);
+            color: var(--tiptap-error);
             font-weight: 500;
         }
     }
@@ -220,7 +246,7 @@ html.dark {
             td,
             th {
                 @apply box-border min-w-1em p-6px_8px relative align-top;
-                border: 1px solid var(--ant-color-border-secondary);
+                border: 1px solid var(--tiptap-border);
 
                 > * {
                     @apply mb-0;

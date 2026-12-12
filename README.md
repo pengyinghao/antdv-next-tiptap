@@ -283,6 +283,47 @@ const handleSubmit = async () => {
 | `print`          | 打印                 |
 | `fullscreen`     | 全屏模式             |
 
+## 主题与样式定制
+
+`theme` 默认 `'auto'`：优先跟随 antdv-next `ConfigProvider` 的 theme（`darkAlgorithm` 判定为深色），
+同时兼容旧的 `<html class="dark">`；也可以传 `'light'` / `'dark'` 强制。
+
+```vue
+<AEditor v-model="content" theme="auto" />
+```
+
+编辑区颜色与代码高亮主题都抽成了 `--tiptap-*` 变量（定义在 `.editor` 上，可在宿主更高层覆盖）：
+
+| 变量 | 说明 |
+| --- | --- |
+| `--tiptap-bg` / `--tiptap-text` / `--tiptap-text-secondary` | 编辑区背景、正文、次要文字 |
+| `--tiptap-border` | 工具栏 / 表格 / 引用块等边框 |
+| `--tiptap-code-bg` | 代码块背景 |
+| `--tiptap-link` / `--tiptap-error` | 链接、超限文字颜色 |
+| `--tiptap-sb-thumb` / `--tiptap-sb-thumb-active` | 滚动条滑块 / hover 颜色 |
+| `--tiptap-highlight-theme` / `--tiptap-highlight-theme-dark` | 代码高亮主题（见下） |
+
+```css
+/* 在宿主里覆盖：可以挂在 .editor 上，也可以挂在更外层的容器上 */
+.antdv-tiptap-wrapper {
+  --tiptap-bg: #fafafa;
+  --tiptap-border: #e5e5e5;
+  --tiptap-link: #0958d9;
+}
+```
+
+代码高亮主题默认用随包内置的 `github` / `github-dark`（不会额外增大体积），
+其它主题直接给完整 CSS URL 即可（由宿主自己加载）：
+
+```css
+.editor {
+  --tiptap-highlight-theme: github;
+  --tiptap-highlight-theme-dark: https://cdn.example.com/highlight/monokai.css;
+}
+```
+
+同一个页面只会插入一个 highlight.js `<link>`，所有编辑器实例共享，最后一个实例卸载时清理。
+
 ## 查找替换
 
 内置 `searchAndReplace` 插件（默认启用）：
