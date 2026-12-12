@@ -17,6 +17,11 @@
 3. **`wordCount` 传数字是硬上限**：超限输入被拒绝、粘贴被截断，初始内容超限会原样载入并标红提示。
 4. **`change` 事件新增第二参 `editor`**：`(value: string, editor: Editor)`，旧用法不受影响。
 
+另：`@tiptap/*` 改为随包安装的 `dependencies`（peer 仅 `vue` / `antdv-next`），安装只需
+`pnpm add antdv-next-tiptap antdv-next vue`；新增 `tooltipDelay`；代码块默认只注册常用高亮语言并支持
+`registerLanguage`，新增 `antdv-next-tiptap/locales` 子路径导出；`dist/index.mjs` 体积从 318.71 kB
+降到 181.08 kB（gzip 90.55 → 48.00 kB）。
+
 其余：`defineExpose` 命令式 API、5 个新事件、`plugins`/`extensions`/`toolbar`/`placeholder`/`autofocus`/
 `minHeight`/`maxHeight`/`bubbleMenu`/`theme`/`appWrapper`/`maxImageSize`/`maxVideoSize` props、`height:'auto'`、
 内置查找替换（`Ctrl/Cmd+F`）、字数 `words()` + 超限反馈、`--tiptap-*` 主题变量与 ConfigProvider 跟随、
@@ -31,10 +36,10 @@ dts 拍平、体积守门（`pnpm check:dist`）、changesets。
 | `pnpm install` | Done（305ms，lockfile 一致） |
 | `pnpm type-check` | 通过（无输出） |
 | `pnpm lint` | 通过（oxlint . 无告警） |
-| `pnpm format:check` | 通过（119 files） |
-| `pnpm test:run` | **38 个文件 / 136 个用例全部通过**（17.96s） |
-| `pnpm build:lib` | 通过：`dist/index.mjs` 316.78 kB（gzip 90.14 kB）、`dist/index.css` 25.52 kB |
-| `pnpm check:dist` | 通过：mjs 316.79 kB（gzip 89.67 kB）/上限 360 kB(105 kB)，css 25.53 kB（gzip 3.72 kB）/上限 40 kB(8 kB) |
+| `pnpm format:check` | 通过（122 files） |
+| `pnpm test:run` | **40 个文件 / 147 个用例全部通过**（20.57s） |
+| `pnpm build:lib` | 通过：`dist/index.mjs` 181.08 kB（gzip 48.00 kB）、`dist/index.css` 25.53 kB、`dist/locales.mjs` 0.10 kB（+ 共享 chunk 6.60 kB） |
+| `pnpm check:dist` | 通过：mjs 181.09 kB（gzip 47.65 kB）/上限 220 kB(65 kB)，css 25.53 kB（gzip 3.72 kB）/上限 32 kB(6 kB)，locales 0.10 kB /上限 10 kB(3 kB) |
 | `pnpm build`（demo） | 通过，输出到 `dist-demo/` |
 | 浏览器冒烟 `smoke/run.mjs` | **28 项通过 / 0 失败 / 0 既有问题(KNOWN) / 1 跳过**（附件上传：组件库没有该能力），覆盖 antdv-next 1.8.5 渲染、暗色、i18n、图片/视频上传、表格、只读等 |
 

@@ -19,6 +19,10 @@
 4. **`change` 事件新增第二个参数 `editor`**：`(value: string, editor: Editor)`，
    原有只监听第一个参数的代码不受影响。
 
+> 另外：本版起所有 `@tiptap/*` 从 `peerDependencies` 移到 **`dependencies`**（peer 只剩 `vue` 与 `antdv-next`），
+> 安装 `antdv-next-tiptap` 时会自动装上，不需要逐个安装 tiptap。若宿主自己也直接用 tiptap，
+> 请把 `@tiptap/*` 区间对齐 `^3.35.2`，否则可能装出两份 `@tiptap/core`。
+
 ### Added
 
 - **对外 API**：`AEditor` 暴露 `editor` / `getHTML` / `getJSON` / `getText` / `isEmpty` / `focus` / `clearContent`，
