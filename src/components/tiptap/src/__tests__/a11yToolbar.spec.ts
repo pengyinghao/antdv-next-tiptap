@@ -126,3 +126,18 @@ describe('工具栏无障碍（P1-11）', () => {
         }
     })
 })
+
+describe('对比度（P1-11）', () => {
+    it('[P1-11] 字数统计改用 text-secondary，不再用低对比度的 tertiary', () => {
+        const scss = readFileSync(
+            resolve(process.cwd(), 'src/components/tiptap/src/tiptap.scss'),
+            'utf8'
+        )
+
+        expect(scss).toContain('--tiptap-text-secondary: var(--ant-color-text-secondary)')
+
+        const wordCountBlock = scss.slice(scss.indexOf('&-word-count'))
+        expect(wordCountBlock).toContain('color: var(--tiptap-text-secondary)')
+        expect(wordCountBlock).not.toContain('--ant-color-text-tertiary')
+    })
+})
