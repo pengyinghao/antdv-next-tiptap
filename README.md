@@ -132,7 +132,7 @@ const content = ref('')
 | 参数              | 类型                                    | 默认值      | 说明                                                         |
 | ----------------- | --------------------------------------- | ----------- | ------------------------------------------------------------ |
 | `modelValue`      | `string`                                | `''`        | 编辑器内容，配合 `v-model` 使用                              |
-| `height`          | `number`                                | `300`       | 内容区域高度，单位为 px                                      |
+| `height`          | `number \| 'auto'`                      | `300`       | 内容区高度；数字为固定高度，`'auto'` 为内容撑高（配 minHeight/maxHeight） |
 | `minHeight`       | `number`                                | `undefined` | 内容区域最小高度（px）                                       |
 | `maxHeight`       | `number`                                | `undefined` | 内容区域最大高度（px），超出后内容区滚动                      |
 | `placeholder`     | `string`                                | `undefined` | 空内容占位提示；不传则不启用 Placeholder 扩展                |
@@ -460,6 +460,9 @@ const myLocale: LocaleMessages = {
 ```vue
 <!-- 固定 420px，最大 600px（超出滚动），最小 200px -->
 <AEditor v-model="content" :height="420" :min-height="200" :max-height="600" />
+
+<!-- 内容撑高：不再写死高度，超过 600px 后滚动 -->
+<AEditor v-model="content" height="auto" :min-height="120" :max-height="600" />
 ```
 
 ### 隐藏浮动工具栏

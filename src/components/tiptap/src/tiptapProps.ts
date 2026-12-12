@@ -73,8 +73,13 @@ export interface AEditorExpose {
 }
 
 export interface EditorProps {
-    /** 内容区域高度 */
-    height?: number
+    /**
+     * 内容区域高度
+     * - number：固定高度（px），内容超出滚动
+     * - `'auto'`：内容撑高，配合 minHeight / maxHeight 使用（maxHeight 时溢出滚动）
+     * @default 300
+     */
+    height?: number | 'auto'
     /** 是否可编辑 */
     editable?: boolean
     /**

@@ -268,10 +268,20 @@ const extensionSignature = computed(() =>
     ].join('|')
 )
 
-/** 内容区尺寸：height 固定高度，minHeight / maxHeight 补充上下限，maxHeight 时溢出滚动 */
+/**
+ * 内容区尺寸：
+ * - height 为数字：固定高度
+ * - height 为 'auto'：内容撑高（给一个默认 minHeight，避免空编辑器塌成 0）
+ * - minHeight / maxHeight 补充上下限，maxHeight 时溢出滚动
+ */
 const contentStyle = computed(() => {
-    const style: Record<string, string> = { height: `${props.height}px` }
-    if (props.minHeight !== undefined) style.minHeight = `${props.minHeight}px`
+    const style: Record<string, string> = {}
+    if (props.height === 'auto') {
+        style.minHeight = `${props.minHeight ?? 120}px`
+    } else {
+        style.height = `${props.height}px`
+        if (props.minHeight !== undefined) style.minHeight = `${props.minHeight}px`
+    }
     if (props.maxHeight !== undefined) {
         style.maxHeight = `${props.maxHeight}px`
         style.overflowY = 'auto'
