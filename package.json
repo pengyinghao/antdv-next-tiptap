@@ -82,7 +82,7 @@
     "@antdv-next/unocss": "^1.1.2",
     "@tsconfig/node24": "^24.0.6",
     "@types/jsdom": "^28.0.3",
-    "@types/node": "^25.9.3",
+    "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vitejs/plugin-vue-jsx": "^5.1.7",
     "@vue/language-core": "^3.4.1",
