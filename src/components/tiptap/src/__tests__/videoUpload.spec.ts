@@ -25,10 +25,12 @@ const flush = async (times = 3) => {
 /** 用一个宿主组件 provide uploadVideoKey，VTU 的 global.provide 不支持 Symbol key */
 const mountWithUploadVideo = (uploadVideo?: UploadFn) => {
     const uploadVideoRef = ref(uploadVideo)
+    // 只用到 insertVideoUpload：P2-03 之后入口还要求该命令存在
+    const fakeEditor = { commands: { insertVideoUpload: () => true } } as never
     const Host = defineComponent({
         setup() {
             provide(uploadVideoKey, uploadVideoRef)
-            return () => h(VideoButton, { editor: undefined })
+            return () => h(VideoButton, { editor: fakeEditor })
         }
     })
     return { wrapper: mount(Host, { attachTo: document.body }), uploadVideoRef }

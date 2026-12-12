@@ -130,12 +130,17 @@ const wordCountLimit = computed(() =>
  * 注意：Tiptap 在创建 ProseMirror 插件时就把扩展 options 快照下来了，
  * 所以扩展集合变化必须重建编辑器（见 extensionSignature）。
  */
-const editorExtensions = computed(() => [
-    ...activePlugins.value.flatMap((p) => p.extensions),
-    ...(props.extensions ?? []),
-    ...(props.placeholder ? [Placeholder.configure({ placeholder: props.placeholder })] : []),
-    CharacterCount.configure({ limit: wordCountLimit.value })
-])
+const editorExtensions = computed(() => {
+    // disabledPlugins 也作用于子扩展（imageUpload / videoUpload 等）：
+    // 它们内嵌在 image / video 插件里，只过滤顶层插件名是不够的
+    const disabled = new Set<string>(props.disabledPlugins ?? [])
+    return [
+        ...activePlugins.value.flatMap((p) => p.extensions.filter((e) => !disabled.has(e.name))),
+        ...(props.extensions ?? []),
+        ...(props.placeholder ? [Placeholder.configure({ placeholder: props.placeholder })] : []),
+        CharacterCount.configure({ limit: wordCountLimit.value })
+    ]
+})
 /**
  * 工具栏：
  * - props.toolbar === false：隐藏

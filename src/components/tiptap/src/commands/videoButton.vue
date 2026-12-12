@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { Editor } from '@tiptap/vue-3'
 
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 
 import VideoLineIcon from '@/assets/icons/ri--video-line.svg'
 import { useLocale } from '@/composables/useLocale'
@@ -19,6 +19,8 @@ const uploadVideo = inject(uploadVideoKey, undefined)
 
 const modalOpen = ref(false)
 const menuOpen = ref(false)
+// 子扩展 videoUpload 被禁用时同样隐藏入口
+const canUpload = computed(() => !!uploadVideo?.value && !!props.editor?.commands.insertVideoUpload)
 
 const insertUploadArea = () => {
     props.editor?.chain().focus().insertVideoUpload().run()
@@ -48,7 +50,7 @@ const handleConfirm = (data: VideoFormData) => {
                 <a-menu-item key="url" @click="modalOpen = true">{{
                     t('insertVideoUrl')
                 }}</a-menu-item>
-                <a-menu-item v-if="uploadVideo" key="local" @click="insertUploadArea">{{
+                <a-menu-item v-if="canUpload" key="local" @click="insertUploadArea">{{
                     t('localUpload')
                 }}</a-menu-item>
             </a-menu>

@@ -278,9 +278,9 @@ const handleSubmit = async () => {
 | `highlight`      | 文字高亮             |
 | `link`           | 超链接               |
 | `image`          | 图片插入与上传       |
-| `imageUpload`    | 图片上传占位节点（`image` 的子扩展，随 `image` 一起启停） |
+| `imageUpload`    | 图片上传占位节点（`image` 的子扩展；单独禁用后本地上传与粘贴/拖拽插图入口消失） |
 | `video`          | 视频嵌入与上传       |
-| `videoUpload`    | 视频上传占位节点（`video` 的子扩展，随 `video` 一起启停） |
+| `videoUpload`    | 视频上传占位节点（`video` 的子扩展；单独禁用后本地上传入口消失） |
 | `table`          | 表格                 |
 | `fontFamily`     | 字体                 |
 | `fontSize`       | 字号                 |

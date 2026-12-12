@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { Editor } from '@tiptap/vue-3'
 
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import ImageLineIcon from '@/assets/icons/ri--image-line.svg'
 import { useLocale } from '@/composables/useLocale'
@@ -15,6 +15,8 @@ const { t } = useLocale()
 
 const modalOpen = ref(false)
 const menuOpen = ref(false)
+// 子扩展 imageUpload 被 disabledPlugins 禁用后，不再展示本地上传入口
+const canUpload = computed(() => !!props.editor?.commands.insertImageUpload)
 
 const insertUploadArea = () => {
     props.editor?.chain().focus().insertImageUpload().run()
@@ -55,7 +57,7 @@ const handleConfirm = (data: ImageFormData) => {
                 <a-menu-item key="url" @click="modalOpen = true">{{
                     t('insertImageUrl')
                 }}</a-menu-item>
-                <a-menu-item key="local" @click="insertUploadArea">{{
+                <a-menu-item v-if="canUpload" key="local" @click="insertUploadArea">{{
                     t('localUpload')
                 }}</a-menu-item>
             </a-menu>
