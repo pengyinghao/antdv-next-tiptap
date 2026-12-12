@@ -95,6 +95,23 @@ export interface EditorProps {
      */
     uploadVideo?: UploadFn
     /**
+     * 空内容占位提示，透传给 Tiptap Placeholder 扩展；不传则不启用
+     * @example '请输入内容…'
+     */
+    placeholder?: string
+    /**
+     * 挂载后是否自动聚焦：true 聚焦到文末，也可传 Tiptap 的 FocusPosition
+     * @example true
+     * @example 'start'
+     */
+    autofocus?: boolean | FocusPosition
+    /** 内容区最小高度（px），与 height 一起生效 */
+    minHeight?: number
+    /** 内容区最大高度（px），超出后内容区滚动 */
+    maxHeight?: number
+    /** 是否显示选区浮动工具栏（BubbleMenu），默认 true */
+    bubbleMenu?: boolean
+    /**
      * 字符计数。true 仅展示计数，number 同时限制最大字符数
      * @example true
      * @example 500

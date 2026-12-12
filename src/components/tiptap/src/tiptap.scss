@@ -61,6 +61,12 @@ html.dark {
                 background-color: var(--tiptap-sb-thumb-active, rgba(0, 0, 0, 0.4));
             }
 
+            // Placeholder 扩展：空节点的占位文案
+            .is-empty::before {
+                content: attr(data-placeholder);
+                @apply float-left h-0 pointer-events-none text-text-quaternary;
+            }
+
             // ── content reset ──────────────────────────────────────────────
             // 防止全局 CSS reset 破坏编辑器内容区域的默认排版样式
 

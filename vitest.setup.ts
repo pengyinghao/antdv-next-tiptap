@@ -13,6 +13,11 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
     globalThis.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver
 }
 
+// Placeholder 扩展和拖拽落点计算都用到 elementFromPoint，jsdom 没实现
+if (typeof document !== 'undefined' && typeof document.elementFromPoint === 'undefined') {
+    document.elementFromPoint = () => null
+}
+
 if (typeof window !== 'undefined' && typeof window.matchMedia === 'undefined') {
     window.matchMedia = ((query: string) => ({
         matches: false,

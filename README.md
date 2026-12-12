@@ -133,6 +133,11 @@ const content = ref('')
 | ----------------- | --------------------------------------- | ----------- | ------------------------------------------------------------ |
 | `modelValue`      | `string`                                | `''`        | 编辑器内容，配合 `v-model` 使用                              |
 | `height`          | `number`                                | `300`       | 内容区域高度，单位为 px                                      |
+| `minHeight`       | `number`                                | `undefined` | 内容区域最小高度（px）                                       |
+| `maxHeight`       | `number`                                | `undefined` | 内容区域最大高度（px），超出后内容区滚动                      |
+| `placeholder`     | `string`                                | `undefined` | 空内容占位提示；不传则不启用 Placeholder 扩展                |
+| `autofocus`       | `boolean \| FocusPosition`             | `false`     | 挂载后自动聚焦，`true` 聚焦到文末，也可传 `'start'` / `'end'` 等 |
+| `bubbleMenu`      | `boolean`                               | `true`      | 是否显示选区浮动工具栏                                       |
 | `editable`        | `boolean`                               | `true`      | 是否允许编辑                                                 |
 | `outputFormat`    | `'html' \| 'json'`                      | `'html'`    | `modelValue` 的输出格式                                      |
 | `locale`          | `'zh-CN' \| 'en-US' \| LocaleMessages` | `'zh-CN'`   | 界面语言；可传内置语言标识，也可传完整的自定义消息对象       |
@@ -357,6 +362,25 @@ const myLocale: LocaleMessages = {
 如需完全自定义，从 `antdv-next-tiptap` 导出 `LocaleMessages` 类型，按照该类型结构提供全部翻译键值即可。
 
 ## 常用示例
+
+### 占位提示与自动聚焦
+
+```vue
+<AEditor v-model="content" placeholder="请输入内容…" :autofocus="true" />
+```
+
+### 高度控制
+
+```vue
+<!-- 固定 420px，最大 600px（超出滚动），最小 200px -->
+<AEditor v-model="content" :height="420" :min-height="200" :max-height="600" />
+```
+
+### 隐藏浮动工具栏
+
+```vue
+<AEditor v-model="content" :bubble-menu="false" />
+```
 
 ### JSON 输出
 

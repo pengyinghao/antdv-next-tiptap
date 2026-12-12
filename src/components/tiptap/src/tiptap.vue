@@ -3,6 +3,7 @@ import type { EditorOptions, FocusPosition, JSONContent } from '@tiptap/core'
 import type { EditorView } from '@tiptap/pm/view'
 
 import { CharacterCount } from '@tiptap/extensions/character-count'
+import { Placeholder } from '@tiptap/extensions/placeholder'
 import { Editor, EditorContent, useEditor } from '@tiptap/vue-3'
 import { computed, nextTick, provide, reactive, ref, toRef, watch } from 'vue'
 
@@ -38,7 +39,8 @@ const props = withDefaults(defineProps<EditorProps>(), {
     // 下面是「可选布尔 / 联合类型」prop：显式给 undefined，避免 Vue 对未传的 Boolean 类型做 false 强转
     // （否则 props.wordCount 会变成 false，导致字数统计一直显示；props.toolbar 变成 false，工具栏直接消失）
     wordCount: undefined,
-    toolbar: undefined
+    toolbar: undefined,
+    bubbleMenu: undefined
 })
 
 useHighlighter()
@@ -98,6 +100,7 @@ const wordCountLimit = computed(() =>
 const editorExtensions = computed(() => [
     ...activePlugins.value.flatMap((p) => p.extensions),
     ...(props.extensions ?? []),
+    ...(props.placeholder ? [Placeholder.configure({ placeholder: props.placeholder })] : []),
     CharacterCount.configure({ limit: wordCountLimit.value })
 ])
 /**
@@ -143,6 +146,7 @@ const createEditorOptions = (content: string | JSONContent): UseEditorOptions =>
     content,
     extensions: editorExtensions.value,
     editable: props.editable,
+    autofocus: props.autofocus ?? false,
     editorProps: {
         // 粘贴时拦截图片文件，优先走自定义上传逻辑
         handlePaste(view, event) {
@@ -197,8 +201,24 @@ const syncCharCount = () => {
  * Tiptap 不支持热替换扩展，只能销毁后用同一份配置重新创建。
  */
 const extensionSignature = computed(() =>
-    [...editorExtensions.value.map((e) => e.name), `charLimit:${wordCountLimit.value}`].join('|')
+    [
+        ...editorExtensions.value.map((e) => e.name),
+        `charLimit:${wordCountLimit.value}`,
+        `placeholder:${props.placeholder ?? ''}`,
+        `autofocus:${String(props.autofocus ?? false)}`
+    ].join('|')
 )
+
+/** 内容区尺寸：height 固定高度，minHeight / maxHeight 补充上下限，maxHeight 时溢出滚动 */
+const contentStyle = computed(() => {
+    const style: Record<string, string> = { height: `${props.height}px` }
+    if (props.minHeight !== undefined) style.minHeight = `${props.minHeight}px`
+    if (props.maxHeight !== undefined) {
+        style.maxHeight = `${props.maxHeight}px`
+        style.overflowY = 'auto'
+    }
+    return style
+})
 
 const recreateEditor = async () => {
     const current = editor.value
@@ -277,7 +297,7 @@ defineExpose<AEditorExpose>({
                 key="editor-content"
                 :editor="editor"
                 class="editor-content"
-                :style="{ height: `${props.height}px` }"
+                :style="contentStyle"
             />
             <template v-if="props.wordCount !== undefined" key="word-count">
                 <slot name="word-count" :count="charCount" :limit="props.wordCount">
@@ -297,7 +317,7 @@ defineExpose<AEditorExpose>({
             <div v-if="tableEnabled" class="editor-overlay">
                 <TableToolbar v-if="editor" :editor="editor" />
             </div>
-            <div v-if="props.editable" class="editor-overlay">
+            <div v-if="props.editable && props.bubbleMenu !== false" class="editor-overlay">
                 <TextBubbleMenu v-if="editor" :editor="editor" />
             </div>
         </div>
