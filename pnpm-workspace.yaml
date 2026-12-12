@@ -1,0 +1,9 @@
+# pnpm 10 起，overrides 等设置从 package.json 的 pnpm 字段迁移到这里
+overrides:
+  # 安全修复：svgo 3 / css-select 5 只声明 css-what ^6，css-what 7/8 是 ESM-only，
+  # Node >=20.19 的 require(esm) 可以正常加载（svgo 输出与 css-what 6 逐字节一致）
+  css-what: ^8.1.0
+  # 安全修复：js-beautify 2.0.3 只声明 glob ^13.0.6，glob 14 起提供 CJS 入口
+  js-beautify>glob: ^14.0.6
+  # 安全修复：editorconfig 3.0.2 只声明 minimatch ~10.2.4，minimatch 11 提供 CJS 入口
+  editorconfig>minimatch: ^11.0.1

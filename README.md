@@ -305,13 +305,48 @@ pnpm dev
 构建组件库：
 
 ```bash
+pnpm build:lib
+```
+
+构建演示站点（GitHub Pages 用的就是这条）：
+
+```bash
 pnpm build
 ```
 
-类型检查：
+类型检查 / 静态检查 / 格式化：
 
 ```bash
-pnpm type-check
+pnpm type-check   # vue-tsc --build
+pnpm lint         # oxlint . --fix（eslint 已由 oxlint 替代）
+pnpm format       # oxfmt src/ smoke/ smoke.html
+```
+
+依赖安全审计：
+
+```bash
+pnpm audit        # 传递依赖的安全修复通过 pnpm-workspace.yaml 的 overrides 固定
+```
+
+### 环境要求
+
+| 要求       | 说明                                                                                                        |
+| ---------- | ----------------------------------------------------------------------------------------------------------- |
+| Node       | 开发 / 测试建议 Node >= 24.15.0（jsdom 31 的 engines 是 `^22.22.2 || ^24.15.0 || >=26`；`engines` 字段面向使用者，未跟着抬） |
+| pnpm       | 10.12.1（见 `packageManager`），overrides 等设置写在 `pnpm-workspace.yaml`                                  |
+| TypeScript | 6.x：`vue-tsc` / Volar 目前只能用 TS 6 的编译器 API，TS 7 没有提供该 API，所以 devDependency 暂不升 7       |
+
+### 浏览器冒烟测试
+
+`smoke/run.mjs` 用真实浏览器逐项验证编辑器核心功能（工具栏、下拉、弹窗、颜色选择器、
+图片/视频上传、表格、只读、暗色、i18n 等 28 项），默认使用本机已安装的 Google Chrome：
+
+```bash
+pnpm dev --port 5173
+# 另开一个目录装 playwright-core（不写进本仓库依赖）
+mkdir -p /tmp/smoke-deps && cd /tmp/smoke-deps && npm i playwright-core
+SMOKE_BASE=http://localhost:5173/antdv-next-tiptap/smoke.html \
+  node <repo>/smoke/run.mjs
 ```
 
 ## 相关链接
