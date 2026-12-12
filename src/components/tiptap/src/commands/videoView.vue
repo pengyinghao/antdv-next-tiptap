@@ -65,18 +65,29 @@ const handleConfirm = (data: VideoFormData) => {
             <template v-if="editable" #content>
                 <div class="video-toolbar">
                     <a-tooltip :title="t('edit')" placement="top">
-                        <div class="video-toolbar__btn" @click.stop="modalOpen = true">
+                        <button
+                            type="button"
+                            class="video-toolbar__btn"
+                            :aria-label="t('edit')"
+                            @click.stop="modalOpen = true"
+                            @keydown.enter.prevent="modalOpen = true"
+                            @keydown.space.prevent="modalOpen = true"
+                        >
                             <PencilLineIcon></PencilLineIcon>
-                        </div>
+                        </button>
                     </a-tooltip>
                     <div class="video-toolbar__divider" />
                     <a-tooltip :title="t('delete')" placement="top">
-                        <div
+                        <button
+                            type="button"
                             class="video-toolbar__btn video-toolbar__btn--danger"
+                            :aria-label="t('delete')"
                             @click.stop="deleteNode()"
+                            @keydown.enter.prevent="deleteNode()"
+                            @keydown.space.prevent="deleteNode()"
                         >
                             <DeleteBinLine></DeleteBinLine>
-                        </div>
+                        </button>
                     </a-tooltip>
                 </div>
             </template>
@@ -121,6 +132,7 @@ const handleConfirm = (data: VideoFormData) => {
 
     &__btn {
         @apply cursor-pointer w-40px h-40px flex-center rounded-6px transition-base flex-shrink-0;
+        @apply bg-transparent p-0 border-none;
         @apply text-text hover:bg-ant-primary-bg hover:text-primary;
 
         &--danger {

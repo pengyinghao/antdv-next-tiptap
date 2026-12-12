@@ -130,6 +130,7 @@ export default {
     imageUploadTitle: '点击或拖动文件到此区域上传',
     imageUploadHint: '支持 PNG, JPG, GIF, WEBP',
 
+    editorToolbar: '编辑器工具栏',
     wordCountWords: '词数',
     wordCountOverLimit: '已超出字数上限',
 

@@ -67,32 +67,50 @@ const editable = inject(editableKey)
                         :title="mode.label"
                         placement="top"
                     >
-                        <div
+                        <button
+                            type="button"
                             class="image-toolbar__btn"
                             :class="{
                                 'image-toolbar__btn--active':
                                     (node.attrs.display ?? 'inline') === mode.key
                             }"
+                            :aria-label="mode.label"
+                            :aria-pressed="
+                                (node.attrs.display ?? 'inline') === mode.key ? 'true' : 'false'
+                            "
                             @click.stop="updateAttributes({ display: mode.key })"
+                            @keydown.enter.prevent="updateAttributes({ display: mode.key })"
+                            @keydown.space.prevent="updateAttributes({ display: mode.key })"
                         >
                             <component :is="mode.icon"></component>
-                        </div>
+                        </button>
                     </a-tooltip>
 
                     <div class="image-toolbar__divider" />
                     <a-tooltip :title="t('edit')" placement="top">
-                        <div class="image-toolbar__btn" @click.stop="modalOpen = true">
+                        <button
+                            type="button"
+                            class="image-toolbar__btn"
+                            :aria-label="t('edit')"
+                            @click.stop="modalOpen = true"
+                            @keydown.enter.prevent="modalOpen = true"
+                            @keydown.space.prevent="modalOpen = true"
+                        >
                             <PencilLineIcon></PencilLineIcon>
-                        </div>
+                        </button>
                     </a-tooltip>
                     <div class="image-toolbar__divider" />
                     <a-tooltip :title="t('delete')" placement="top">
-                        <div
+                        <button
+                            type="button"
                             class="image-toolbar__btn image-toolbar__btn--danger"
+                            :aria-label="t('delete')"
                             @click.stop="deleteNode()"
+                            @keydown.enter.prevent="deleteNode()"
+                            @keydown.space.prevent="deleteNode()"
                         >
                             <DeleteBinLine></DeleteBinLine>
-                        </div>
+                        </button>
                     </a-tooltip>
                 </div>
             </template>
@@ -152,6 +170,7 @@ const editable = inject(editableKey)
 
     &__btn {
         @apply cursor-pointer w-40px h-40px flex-center rounded-6px transition-base flex-shrink-0;
+        @apply bg-transparent p-0 border-none;
         @apply text-text hover:bg-ant-primary-bg hover:text-primary;
 
         &--active {

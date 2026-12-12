@@ -7,6 +7,7 @@ import VideoLineIcon from '@/assets/icons/ri--video-line.svg'
 import { useLocale } from '@/composables/useLocale'
 
 import { uploadVideoKey } from '../injectionKeys'
+import ToolbarButtonView from '../toolbarButton.vue'
 import VideoModal, { type VideoFormData } from './videoModal.vue'
 
 const props = defineProps<{ editor?: Editor }>()
@@ -17,6 +18,7 @@ const { t } = useLocale()
 const uploadVideo = inject(uploadVideoKey, undefined)
 
 const modalOpen = ref(false)
+const menuOpen = ref(false)
 
 const insertUploadArea = () => {
     props.editor?.chain().focus().insertVideoUpload().run()
@@ -33,10 +35,14 @@ const handleConfirm = (data: VideoFormData) => {
 </script>
 
 <template>
-    <a-dropdown :trigger="['click']" placement="bottomLeft">
-        <div class="toolbar-btn">
+    <a-dropdown
+        :trigger="['click']"
+        placement="bottomLeft"
+        @open-change="(v: boolean) => (menuOpen = v)"
+    >
+        <ToolbarButtonView :label="t('insertVideo')" has-popup :expanded="menuOpen">
             <VideoLineIcon />
-        </div>
+        </ToolbarButtonView>
         <template #popupRender>
             <a-menu>
                 <a-menu-item key="url" @click="modalOpen = true">{{

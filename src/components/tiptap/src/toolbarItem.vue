@@ -5,6 +5,8 @@ import { useLocale } from '@/composables/useLocale'
 
 import type { ToolbarButton, ToolbarComponent } from './extensions/types'
 
+import ToolbarButtonView from './toolbarButton.vue'
+
 const props = defineProps<{
     item: ToolbarButton | ToolbarComponent
     editor?: Editor
@@ -40,12 +42,15 @@ const resolvedTitle = computed(() => {
 <template>
     <component v-if="isComponent(item) && editor" :is="() => componentItem.render(editor!)" />
     <a-tooltip v-else-if="!isComponent(item)" :title="resolvedTitle" placement="bottom">
-        <div
-            :class="['toolbar-btn', { active: isActive, disabled: isDisabled }]"
-            @click="!isDisabled && editor && buttonItem.action(editor)"
+        <ToolbarButtonView
+            :label="resolvedTitle"
+            toggle
+            :active="isActive"
+            :disabled="isDisabled"
+            @click="editor && buttonItem.action(editor)"
         >
             <component :is="buttonItem.icon"></component>
-        </div>
+        </ToolbarButtonView>
     </a-tooltip>
 </template>
 

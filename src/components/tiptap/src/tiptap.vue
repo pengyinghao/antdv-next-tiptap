@@ -329,7 +329,12 @@ defineExpose<AEditorExpose>({
 <template>
     <a-app>
         <div ref="rootEl" class="editor" :class="{ 'tiptap-dark': isDark }">
-            <div v-if="props.toolbar !== false" class="editor-toolbar">
+            <div
+                v-if="props.toolbar !== false"
+                class="editor-toolbar"
+                role="toolbar"
+                :aria-label="reactiveLocale.editorToolbar"
+            >
                 <template v-for="(item, i) in toolbarItems" :key="i">
                     <a-divider v-if="'divider' in item" orientation="vertical" />
                     <ToolbarItem v-else-if="editor" :item="item" :editor="editor" />

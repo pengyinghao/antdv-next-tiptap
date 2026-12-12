@@ -6,6 +6,7 @@ import { ref } from 'vue'
 import ImageLineIcon from '@/assets/icons/ri--image-line.svg'
 import { useLocale } from '@/composables/useLocale'
 
+import ToolbarButtonView from '../toolbarButton.vue'
 import ImageModal, { type ImageFormData } from './imageModal.vue'
 
 const props = defineProps<{ editor?: Editor }>()
@@ -13,6 +14,7 @@ const props = defineProps<{ editor?: Editor }>()
 const { t } = useLocale()
 
 const modalOpen = ref(false)
+const menuOpen = ref(false)
 
 const insertUploadArea = () => {
     props.editor?.chain().focus().insertImageUpload().run()
@@ -40,10 +42,14 @@ const handleConfirm = (data: ImageFormData) => {
 </script>
 
 <template>
-    <a-dropdown :trigger="['click']" placement="bottomLeft">
-        <div class="toolbar-btn">
+    <a-dropdown
+        :trigger="['click']"
+        placement="bottomLeft"
+        @open-change="(v: boolean) => (menuOpen = v)"
+    >
+        <ToolbarButtonView :label="t('insertImage')" has-popup :expanded="menuOpen">
             <ImageLineIcon />
-        </div>
+        </ToolbarButtonView>
         <template #popupRender>
             <a-menu>
                 <a-menu-item key="url" @click="modalOpen = true">{{

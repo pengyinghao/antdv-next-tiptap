@@ -9,6 +9,7 @@ import { useLocale } from '@/composables/useLocale'
 import type { SearchState } from '../extensions/searchAndReplace'
 
 import { searchAndReplaceKey } from '../extensions/searchAndReplace'
+import ToolbarButtonView from '../toolbarButton.vue'
 
 const props = defineProps<{ editor?: Editor }>()
 
@@ -86,9 +87,15 @@ onBeforeUnmount(() => {
         :arrow="false"
         @open-change="(visible: boolean) => (visible ? openPanel() : closePanel())"
     >
-        <div class="toolbar-btn" :class="{ active: open }" :title="t('searchReplace')">
+        <ToolbarButtonView
+            :label="t('searchReplace')"
+            toggle
+            :active="open"
+            has-popup
+            :expanded="open"
+        >
             <SearchIcon />
-        </div>
+        </ToolbarButtonView>
         <template #content>
             <div class="search-panel">
                 <div class="search-panel__row">

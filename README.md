@@ -526,6 +526,16 @@ const uploadVideo = async (file: File, onProgress: (percent: number) => void) =>
 </script>
 ```
 
+## 无障碍
+
+- 工具栏容器：`role="toolbar"` + `aria-label`（文案来自 locale 的 `editorToolbar`）
+- 工具栏按钮：真实 `<button type="button">`，带 `aria-label`；开关型按钮带 `aria-pressed`，
+  不可用时同时有 `aria-disabled` 与原生 `disabled`
+- 下拉 / 弹层：`aria-haspopup="menu"` + `aria-expanded` 跟随展开状态
+- 键盘：所有按钮 Tab 可达，`Enter` / `Space` 触发；图片/视频浮层与表格工具栏按钮同样支持
+- 弹窗：打开后焦点移到第一个输入框，`Esc` 关闭，关闭后焦点回到触发按钮
+- 字数统计容器带 `aria-live="polite"`，超限会播报；正文对比度按 WCAG AA 调整（次要文字用 `--ant-color-text-secondary`）
+
 ## 移动端
 
 - 工具栏按钮点击热区统一为 40px，方便触摸操作

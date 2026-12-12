@@ -4,6 +4,8 @@ import type { Editor } from '@tiptap/vue-3'
 import LayoutGridLine from '@/assets/icons/ri--layout-grid-line.svg'
 import { useLocale } from '@/composables/useLocale'
 
+import ToolbarButtonView from '../toolbarButton.vue'
+
 const props = defineProps<{ editor?: Editor }>()
 
 const { t } = useLocale()
@@ -64,9 +66,9 @@ const onCreate = () => {
                 <div class="grid-label">{{ selRows || '-' }} × {{ selCols || '-' }}</div>
             </div>
         </template>
-        <div :title="t('insertTable')" class="toolbar-btn">
+        <ToolbarButtonView :label="t('insertTable')" has-popup :expanded="open">
             <LayoutGridLine></LayoutGridLine>
-        </div>
+        </ToolbarButtonView>
     </a-popover>
 </template>
 

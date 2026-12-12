@@ -155,12 +155,17 @@ const applyRowHeight = (val: number | null) => {
                 <a-tooltip v-else :title="item.title">
                     <span class="table-toolbar-btn-wrap">
                         <button
+                            type="button"
                             :class="[
                                 'table-toolbar-btn',
                                 { danger: item.danger, disabled: item.isDisabled() }
                             ]"
+                            :aria-label="item.title"
+                            :aria-disabled="item.isDisabled() ? 'true' : undefined"
                             :disabled="item.isDisabled()"
                             @click="item.action"
+                            @keydown.enter.prevent="item.action"
+                            @keydown.space.prevent="item.action"
                         >
                             <component
                                 :is="item.icon"
@@ -175,6 +180,7 @@ const applyRowHeight = (val: number | null) => {
                 <div class="table-toolbar-row-height">
                     <DragMoveLineIcon class="row-height-icon"></DragMoveLineIcon>
                     <a-input-number
+                        :aria-label="t('rowHeight')"
                         :value="rowHeight"
                         :min="20"
                         :max="600"

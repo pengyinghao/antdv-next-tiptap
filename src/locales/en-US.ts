@@ -130,6 +130,7 @@ export default {
     imageUploadTitle: 'Click or drag a file here to upload',
     imageUploadHint: 'PNG, JPG, GIF, WEBP supported',
 
+    editorToolbar: 'Editor toolbar',
     wordCountWords: 'Words',
     wordCountOverLimit: 'Exceeds the character limit',
 

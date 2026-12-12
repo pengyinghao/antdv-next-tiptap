@@ -93,13 +93,18 @@ const getColor = (type: 'textStyle' | 'highlight', defaultColor: string = '#000'
         <div class="text-bubble-menu">
             <template v-for="btn in visibleButtons" :key="btn.icon">
                 <a-tooltip :title="btn.title" placement="top">
-                    <div
+                    <button
+                        type="button"
                         class="bubble-btn"
                         :class="{ 'bubble-btn--active': btn.isActive() }"
+                        :aria-label="btn.title"
+                        :aria-pressed="btn.isActive() ? 'true' : 'false'"
                         @click="btn.action()"
+                        @keydown.enter.prevent="btn.action()"
+                        @keydown.space.prevent="btn.action()"
                     >
                         <component :is="btn.icon"></component>
-                    </div>
+                    </button>
                 </a-tooltip>
             </template>
             <div v-if="showDivider" class="bubble-divider" />
@@ -131,6 +136,7 @@ const getColor = (type: 'textStyle' | 'highlight', defaultColor: string = '#000'
 
 .bubble-btn {
     @apply cursor-pointer w-40px h-40px flex-center rounded-6px transition-base flex-shrink-0;
+    @apply bg-transparent p-0 border-none;
     @apply text-text hover:bg-ant-primary-bg hover:text-primary;
 
     &--active {

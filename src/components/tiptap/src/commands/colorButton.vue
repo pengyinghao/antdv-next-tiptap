@@ -6,6 +6,8 @@ import { computed, ref, shallowRef, watch } from 'vue'
 
 import { useLocale } from '@/composables/useLocale'
 
+import ToolbarButtonView from '../toolbarButton.vue'
+
 type PickerColor = Extract<ColorValueType, string | { cleared: any }>
 
 const props = defineProps<{
@@ -97,12 +99,12 @@ const handleConfirm = () => {
             </div>
         </template>
         <a-tooltip :title="resolvedTitle">
-            <div class="toolbar-btn">
+            <ToolbarButtonView :label="resolvedTitle" has-popup :expanded="open">
                 <div class="flex flex-col items-center gap-1px">
                     <component :is="icon"></component>
                     <span class="color-swatch" :style="{ background: displayColor }" />
                 </div>
-            </div>
+            </ToolbarButtonView>
         </a-tooltip>
     </a-color-picker>
 </template>
