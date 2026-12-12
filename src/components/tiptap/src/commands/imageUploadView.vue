@@ -6,7 +6,6 @@
  * 上传完成后，该节点会被替换为真实的图片节点
  */
 import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
-import { message } from 'antdv-next'
 import { inject, onMounted, ref } from 'vue'
 
 import DeleteBinLine from '@/assets/icons/ri--delete-bin-line.svg'
@@ -16,57 +15,35 @@ import { useLocale } from '@/composables/useLocale'
 import { maxImageSizeKey, uploadImageKey } from '../injectionKeys'
 import { MAX_IMAGE_SIZE, toMB } from '../uploadLimits'
 import { takePendingUpload } from './pendingUploads'
+import { useUpload, type UploadHooks } from './useUpload'
 
 const props = defineProps(nodeViewProps)
 
 const { t } = useLocale()
-
-// 支持的图片格式
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
-const ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp']
-
-/**
- * 图片格式 / 体积校验：未配置 uploadImage 时会转成 base64 内嵌，所以限制 10MB
- * 校验失败直接给用户提示，返回 false
- */
-const beforeUpload = (file: File) => {
-    const isImage = ALLOWED_IMAGE_TYPES.includes(file.type)
-    const ext = file.name.toLowerCase().substring(file.name.lastIndexOf('.'))
-    const isExtAllowed = ALLOWED_IMAGE_EXTENSIONS.includes(ext)
-
-    if (!isImage && !isExtAllowed) {
-        message.error(t('uploadTypeNotAllowed'))
-        return false
-    }
-    if (file.size > maxImageSize.value) {
-        message.error(`${t('uploadFileTooLarge')}（${toMB(maxImageSize.value)}）`)
-        return false
-    }
-    return true
-}
-
-/** 读取为 base64；顺带把 FileReader 的进度透出给进度条 */
-const readAsDataURL = (file: File, onProgress?: (percent: number) => void) =>
-    new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve(reader.result as string)
-        reader.onerror = () => reject(reader.error ?? new Error('FileReader failed'))
-        reader.onprogress = (event) => {
-            if (event.lengthComputable && event.total > 0) {
-                onProgress?.(Math.round((event.loaded / event.total) * 100))
-            }
-        }
-        reader.readAsDataURL(file)
-    })
 
 // 注入上传函数（Ref，运行时替换 prop 即时生效）
 const uploadImage = inject(uploadImageKey, undefined)
 // 体积上限由 maxImageSize prop 提供（Ref），默认 10MB
 const maxImageSize = inject(maxImageSizeKey, ref(MAX_IMAGE_SIZE))
 
-// 上传状态
-const uploading = ref(false)
-const progress = ref(0)
+// 支持的图片格式
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+const ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp']
+
+// 上传状态与流程统一走 useUpload（校验 / 进度 / 失败提示），未配置 uploadImage 时 base64 兜底
+const { uploading, progress, validate, perform } = useUpload({
+    upload: uploadImage,
+    allowedTypes: ALLOWED_IMAGE_TYPES,
+    allowedExtensions: ALLOWED_IMAGE_EXTENSIONS,
+    maxSize: maxImageSize,
+    invalidTypeMessage: t('uploadTypeNotAllowed'),
+    tooLargeMessage: (max) => `${t('uploadFileTooLarge')}（${toMB(max)}）`,
+    failedMessage: t('imageUploadFailed'),
+    allowBase64: true
+})
+
+/** a-upload-dragger 的 before-upload */
+const beforeUpload = (file: File) => validate(file)
 
 /**
  * 将上传节点替换为真实的图片节点
@@ -88,39 +65,10 @@ const replaceWithImage = (src: string) => {
     view.dispatch(state.tr.replaceWith(pos, pos + nodeSize, replacement))
 }
 
-interface UploadHooks {
-    onProgress?: (percent: number) => void
-    onSuccess?: (src: string) => void
-    onError?: (error: unknown) => void
-}
-
-/**
- * 真正的上传流程：配置了 uploadImage 走自定义上传，否则转 base64。
- * 失败时保留 console.error 并给用户 a-message 提示，不吞异常。
- */
+/** 上传成功后把占位节点替换成图片节点 */
 const startUpload = async (file: File, hooks: UploadHooks = {}) => {
-    if (!beforeUpload(file)) return
-
-    uploading.value = true
-    progress.value = 0
-    const report = (pct: number) => {
-        progress.value = pct
-        hooks.onProgress?.(pct)
-    }
-
-    try {
-        const src = uploadImage?.value
-            ? await uploadImage.value(file, report)
-            : await readAsDataURL(file, report)
-        replaceWithImage(src)
-        hooks.onSuccess?.(src)
-    } catch (error) {
-        console.error('[antdv-next-tiptap] 图片上传失败', error)
-        message.error(t('imageUploadFailed'))
-        hooks.onError?.(error)
-    } finally {
-        uploading.value = false
-    }
+    const src = await perform(file, hooks)
+    if (src) replaceWithImage(src)
 }
 
 /** 供 a-upload-dragger 的 custom-request 使用 */

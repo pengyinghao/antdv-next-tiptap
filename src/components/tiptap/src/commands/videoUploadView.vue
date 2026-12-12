@@ -6,7 +6,6 @@
  * 上传完成后，该节点会被替换为真实的视频节点
  */
 import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
-import { message } from 'antdv-next'
 import { inject, ref } from 'vue'
 
 import DeleteBinLine from '@/assets/icons/ri--delete-bin-line.svg'
@@ -15,6 +14,7 @@ import { useLocale } from '@/composables/useLocale'
 
 import { maxVideoSizeKey, uploadVideoKey } from '../injectionKeys'
 import { MAX_VIDEO_SIZE, toMB } from '../uploadLimits'
+import { useUpload, type UploadHooks } from './useUpload'
 
 const props = defineProps(nodeViewProps)
 
@@ -25,33 +25,24 @@ const uploadVideo = inject(uploadVideoKey, undefined)
 // 体积上限由 maxVideoSize prop 提供（Ref），默认 100MB
 const maxVideoSize = inject(maxVideoSizeKey, ref(MAX_VIDEO_SIZE))
 
-// 上传状态
-const uploading = ref(false)
-const progress = ref(0)
-
-// 支持的视频格式
+// 支持的文件格式
 const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-msvideo']
 const ALLOWED_VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mov', '.avi', '.mkv']
 
-/**
- * 视频格式 / 体积校验（上传前）
- * 与 README 的约定保持一致：单个视频上限 100MB
- */
-const beforeUpload = (file: File) => {
-    const isVideo = ALLOWED_VIDEO_TYPES.includes(file.type)
-    const ext = file.name.toLowerCase().substring(file.name.lastIndexOf('.'))
-    const isExtAllowed = ALLOWED_VIDEO_EXTENSIONS.includes(ext)
+// 上传状态与流程统一走 useUpload（校验 / 进度 / 失败提示）
+const { uploading, progress, validate, perform } = useUpload({
+    upload: uploadVideo,
+    allowedTypes: ALLOWED_VIDEO_TYPES,
+    allowedExtensions: ALLOWED_VIDEO_EXTENSIONS,
+    maxSize: maxVideoSize,
+    invalidTypeMessage: t('uploadTypeNotAllowed'),
+    tooLargeMessage: (max) => `${t('uploadFileTooLarge')}（${toMB(max)}）`,
+    unavailableMessage: t('videoUploadUnavailable'),
+    failedMessage: t('videoUploadFailed')
+})
 
-    if (!isVideo && !isExtAllowed) {
-        message.error(t('uploadTypeNotAllowed'))
-        return false
-    }
-    if (file.size > maxVideoSize.value) {
-        message.error(`${t('uploadFileTooLarge')}（${toMB(maxVideoSize.value)}）`)
-        return false
-    }
-    return true
-}
+/** a-upload-dragger 的 before-upload */
+const beforeUpload = (file: File) => validate(file)
 
 /**
  * 将上传节点替换为真实的视频节点
@@ -69,40 +60,10 @@ const replaceWithVideo = (src: string) => {
     view.dispatch(state.tr.replaceWith(pos, pos + nodeSize, videoType.create({ src })))
 }
 
-interface UploadHooks {
-    onProgress?: (percent: number) => void
-    onSuccess?: (src: string) => void
-    onError?: (error: unknown) => void
-}
-
-/**
- * 真正的上传流程：调用 uploadVideo，成功替换节点，失败提示且不吞异常。
- * 未配置 uploadVideo 时直接提示（此时 UI 上也不会展示本地上传入口）。
- */
+/** 上传成功后把占位节点替换成视频节点；失败由 useUpload 负责提示 */
 const startUpload = async (file: File, hooks: UploadHooks = {}) => {
-    const upload = uploadVideo?.value
-    if (!upload) {
-        message.error(t('videoUploadUnavailable'))
-        return
-    }
-
-    uploading.value = true
-    progress.value = 0
-    try {
-        const src = await upload(file, (pct) => {
-            progress.value = pct
-            hooks.onProgress?.(pct)
-        })
-        replaceWithVideo(src)
-        hooks.onSuccess?.(src)
-    } catch (error) {
-        // 不吞异常：控制台保留原始错误，界面给用户提示
-        console.error('[antdv-next-tiptap] 视频上传失败', error)
-        message.error(t('videoUploadFailed'))
-        hooks.onError?.(error)
-    } finally {
-        uploading.value = false
-    }
+    const src = await perform(file, hooks)
+    if (src) replaceWithVideo(src)
 }
 
 /** 供 a-upload-dragger 的 custom-request 使用 */
