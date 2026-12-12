@@ -149,6 +149,9 @@ type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<s
 <AEditor :disabled-plugins="['image', 'video', 'table']" />
 ```
 
+> 链接的颜色与下划线由内置样式表控制（`a { color: var(--ant-color-primary) }`），
+> 不依赖 `underline` / `color` 扩展。禁用这两个插件后插入链接不会报错，也不会自动改写文字样式。
+
 可用插件名：
 
 | 插件名           | 说明                 |

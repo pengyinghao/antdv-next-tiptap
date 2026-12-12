@@ -34,12 +34,13 @@ const openModal = () => {
 const handleConfirm = async () => {
     if (!props.editor) return
     await formRef.value?.validate()
+    // 链接样式（颜色、下划线）统一交给 CSS（tiptap.scss 里的 `a { color: primary }`），
+    // 不在这里隐式调用 setUnderline / setColor：使用者按 README 禁用 underline 或 color 插件后，
+    // 这两个命令并不存在，链式调用会直接抛错。
     props.editor
         .chain()
         .focus()
         .setLink({ href: formData.href.trim(), target: formData.openInNewTab ? '_blank' : null })
-        .setUnderline()
-        .setColor('var(--ant-color-primary)')
         .run()
     handleCancel()
 }
