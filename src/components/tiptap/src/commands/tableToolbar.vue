@@ -17,9 +17,12 @@ import SplitCellsIcon from '@/assets/icons/ri--split-cells-horizontal.svg'
 import SubtractLineIcon from '@/assets/icons/ri--subtract-line.svg'
 import { useLocale } from '@/composables/useLocale'
 
+import { useTooltipDelay, TOOLTIP_LEAVE_DELAY } from '../tooltip'
+
 const props = defineProps<{ editor: Editor }>()
 
 const { t } = useLocale()
+const tooltipDelay = useTooltipDelay()
 
 const actions = computed(() => [
     {
@@ -154,7 +157,12 @@ const applyRowHeight = (val: number | null) => {
         <div class="table-toolbar">
             <template v-for="(item, i) in actions" :key="i">
                 <div v-if="'divider' in item" class="table-toolbar-divider" />
-                <a-tooltip v-else :title="item.title">
+                <a-tooltip
+                    :mouse-enter-delay="tooltipDelay"
+                    :mouse-leave-delay="TOOLTIP_LEAVE_DELAY"
+                    v-else
+                    :title="item.title"
+                >
                     <span class="table-toolbar-btn-wrap">
                         <button
                             type="button"
@@ -178,7 +186,11 @@ const applyRowHeight = (val: number | null) => {
                 </a-tooltip>
             </template>
             <div class="table-toolbar-divider" />
-            <a-tooltip :title="t('rowHeight')">
+            <a-tooltip
+                :mouse-enter-delay="tooltipDelay"
+                :mouse-leave-delay="TOOLTIP_LEAVE_DELAY"
+                :title="t('rowHeight')"
+            >
                 <div class="table-toolbar-row-height">
                     <DragMoveLineIcon class="row-height-icon"></DragMoveLineIcon>
                     <a-input-number

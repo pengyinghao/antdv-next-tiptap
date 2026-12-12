@@ -7,6 +7,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import { useLocale } from '@/composables/useLocale'
 
 import ToolbarButtonView from '../toolbarButton.vue'
+import { useTooltipDelay, TOOLTIP_LEAVE_DELAY } from '../tooltip'
 
 type PickerColor = Extract<ColorValueType, string | { cleared: any }>
 
@@ -23,6 +24,7 @@ const props = defineProps<{
 }>()
 
 const { t, has } = useLocale()
+const tooltipDelay = useTooltipDelay()
 
 /** title 支持 locale key 或直接文字 */
 const resolvedTitle = computed(() => (has(props.title) ? t(props.title as any) : props.title))
@@ -98,7 +100,11 @@ const handleConfirm = () => {
                 }}</a-button>
             </div>
         </template>
-        <a-tooltip :title="resolvedTitle">
+        <a-tooltip
+            :mouse-enter-delay="tooltipDelay"
+            :mouse-leave-delay="TOOLTIP_LEAVE_DELAY"
+            :title="resolvedTitle"
+        >
             <ToolbarButtonView :label="resolvedTitle" has-popup :expanded="open">
                 <div class="flex flex-col items-center gap-1px">
                     <component :is="icon"></component>

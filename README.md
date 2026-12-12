@@ -139,6 +139,7 @@ const content = ref('')
 | `autofocus`       | `boolean \| FocusPosition`             | `false`     | 挂载后自动聚焦，`true` 聚焦到文末，也可传 `'start'` / `'end'` 等 |
 | `bubbleMenu`      | `boolean`                               | `true`      | 是否显示选区浮动工具栏                                       |
 | `appWrapper`      | `boolean`                               | `true`      | 是否用 `a-app` 包一层；宿主已有 `a-app` 时传 `false` 避免嵌套 |
+| `tooltipDelay`    | `number`                                | `0.5`       | 工具栏 / 浮层 tooltip 的进入延迟（秒）；传 `0` 表示立即显示（离开延迟固定 0.1s） |
 | `theme`           | `'light' \| 'dark' \| 'auto'`          | `'auto'`    | 主题模式；`auto` 跟随 ConfigProvider（`darkAlgorithm`）并兼容 `html.dark` |
 | `editable`        | `boolean`                               | `true`      | 是否允许编辑                                                 |
 | `outputFormat`    | `'html' \| 'json'`                      | `'html'`    | `modelValue` 的输出格式                                      |
@@ -466,6 +467,18 @@ const myLocale: LocaleOverride = {
 
 <!-- 内容撑高：不再写死高度，超过 600px 后滚动 -->
 <AEditor v-model="content" height="auto" :min-height="120" :max-height="600" />
+```
+
+### 提示气泡延迟
+
+工具栏按钮的 tooltip 默认延迟 0.5s 出现（离开 0.1s），宿主可以统一调整：
+
+```vue
+<!-- 更跟手：0.2s -->
+<AEditor v-model="content" :tooltip-delay="0.2" />
+
+<!-- 立即显示（antdv-next 的 mouseEnterDelay=0 语义） -->
+<AEditor v-model="content" :tooltip-delay="0" />
 ```
 
 ### 隐藏浮动工具栏

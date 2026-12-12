@@ -10,10 +10,12 @@ import { useDialogFocus } from '@/composables/useDialogFocus'
 import { useLocale } from '@/composables/useLocale'
 
 import ToolbarButtonView from '../toolbarButton.vue'
+import { useTooltipDelay, TOOLTIP_LEAVE_DELAY } from '../tooltip'
 
 const props = defineProps<{ editor?: Editor }>()
 
 const { t } = useLocale()
+const tooltipDelay = useTooltipDelay()
 
 const visible = ref(false)
 const formRef = ref<FormInstance>()
@@ -69,7 +71,12 @@ const handleCancel = () => {
 </script>
 
 <template>
-    <a-tooltip :title="t('link')" placement="bottom">
+    <a-tooltip
+        :mouse-enter-delay="tooltipDelay"
+        :mouse-leave-delay="TOOLTIP_LEAVE_DELAY"
+        :title="t('link')"
+        placement="bottom"
+    >
         <ToolbarButtonView
             ref="triggerRef"
             :label="t('link')"

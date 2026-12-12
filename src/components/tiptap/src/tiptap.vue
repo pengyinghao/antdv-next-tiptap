@@ -29,6 +29,7 @@ import {
 } from './injectionKeys'
 import { normalizeToolbarItems } from './toolbar'
 import ToolbarItem from './toolbarItem.vue'
+import { tooltipDelayKey, TOOLTIP_ENTER_DELAY } from './tooltip'
 import { MAX_IMAGE_SIZE, MAX_VIDEO_SIZE } from './uploadLimits'
 import './tiptap.scss'
 
@@ -69,6 +70,7 @@ const props = withDefaults(defineProps<EditorProps>(), {
     wordCount: undefined,
     toolbar: undefined,
     bubbleMenu: undefined,
+    tooltipDelay: TOOLTIP_ENTER_DELAY,
     appWrapper: true,
     maxImageSize: MAX_IMAGE_SIZE,
     maxVideoSize: MAX_VIDEO_SIZE
@@ -96,6 +98,7 @@ provide(localeKey, reactiveLocale)
 provide(uploadImageKey, toRef(props, 'uploadImage'))
 provide(uploadVideoKey, toRef(props, 'uploadVideo'))
 provide(editableKey, toRef(props, 'editable'))
+provide(tooltipDelayKey, toRef(props, 'tooltipDelay'))
 provide(maxImageSizeKey, toRef(props, 'maxImageSize'))
 provide(maxVideoSizeKey, toRef(props, 'maxVideoSize'))
 

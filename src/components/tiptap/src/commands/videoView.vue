@@ -9,11 +9,13 @@ import { useLocale } from '@/composables/useLocale'
 import type { VideoFormData } from './videoModal.vue'
 
 import { editableKey } from '../injectionKeys'
+import { useTooltipDelay, TOOLTIP_LEAVE_DELAY } from '../tooltip'
 import VideoModal from './videoModal.vue'
 
 const props = defineProps(nodeViewProps)
 
 const { t } = useLocale()
+const tooltipDelay = useTooltipDelay()
 const editable = inject(editableKey)
 const modalOpen = ref(false)
 
@@ -64,7 +66,12 @@ const handleConfirm = (data: VideoFormData) => {
         <a-popover trigger="click" :arrow="false" placement="top">
             <template v-if="editable" #content>
                 <div class="video-toolbar">
-                    <a-tooltip :title="t('edit')" placement="top">
+                    <a-tooltip
+                        :mouse-enter-delay="tooltipDelay"
+                        :mouse-leave-delay="TOOLTIP_LEAVE_DELAY"
+                        :title="t('edit')"
+                        placement="top"
+                    >
                         <button
                             type="button"
                             class="video-toolbar__btn"
@@ -77,7 +84,12 @@ const handleConfirm = (data: VideoFormData) => {
                         </button>
                     </a-tooltip>
                     <div class="video-toolbar__divider" />
-                    <a-tooltip :title="t('delete')" placement="top">
+                    <a-tooltip
+                        :mouse-enter-delay="tooltipDelay"
+                        :mouse-leave-delay="TOOLTIP_LEAVE_DELAY"
+                        :title="t('delete')"
+                        placement="top"
+                    >
                         <button
                             type="button"
                             class="video-toolbar__btn video-toolbar__btn--danger"

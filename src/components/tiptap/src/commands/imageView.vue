@@ -10,11 +10,13 @@ import PencilLineIcon from '@/assets/icons/ri--pencil-line.svg'
 import { useLocale } from '@/composables/useLocale'
 
 import { editableKey } from '../injectionKeys'
+import { useTooltipDelay, TOOLTIP_LEAVE_DELAY } from '../tooltip'
 import ImageModal, { type ImageFormData } from './imageModal.vue'
 
 const props = defineProps(nodeViewProps)
 
 const { t } = useLocale()
+const tooltipDelay = useTooltipDelay()
 
 const modalOpen = ref(false)
 
@@ -62,6 +64,8 @@ const editable = inject(editableKey)
             <template #content v-if="editable">
                 <div class="image-toolbar">
                     <a-tooltip
+                        :mouse-enter-delay="tooltipDelay"
+                        :mouse-leave-delay="TOOLTIP_LEAVE_DELAY"
                         v-for="mode in displayModes"
                         :key="mode.key"
                         :title="mode.label"
@@ -87,7 +91,12 @@ const editable = inject(editableKey)
                     </a-tooltip>
 
                     <div class="image-toolbar__divider" />
-                    <a-tooltip :title="t('edit')" placement="top">
+                    <a-tooltip
+                        :mouse-enter-delay="tooltipDelay"
+                        :mouse-leave-delay="TOOLTIP_LEAVE_DELAY"
+                        :title="t('edit')"
+                        placement="top"
+                    >
                         <button
                             type="button"
                             class="image-toolbar__btn"
@@ -100,7 +109,12 @@ const editable = inject(editableKey)
                         </button>
                     </a-tooltip>
                     <div class="image-toolbar__divider" />
-                    <a-tooltip :title="t('delete')" placement="top">
+                    <a-tooltip
+                        :mouse-enter-delay="tooltipDelay"
+                        :mouse-leave-delay="TOOLTIP_LEAVE_DELAY"
+                        :title="t('delete')"
+                        placement="top"
+                    >
                         <button
                             type="button"
                             class="image-toolbar__btn image-toolbar__btn--danger"

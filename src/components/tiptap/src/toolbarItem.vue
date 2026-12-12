@@ -6,6 +6,7 @@ import { useLocale } from '@/composables/useLocale'
 import type { ToolbarButton, ToolbarComponent } from './extensions/types'
 
 import ToolbarButtonView from './toolbarButton.vue'
+import { useTooltipDelay, TOOLTIP_LEAVE_DELAY } from './tooltip'
 
 const props = defineProps<{
     item: ToolbarButton | ToolbarComponent
@@ -13,6 +14,7 @@ const props = defineProps<{
 }>()
 
 const { t, has } = useLocale()
+const tooltipDelay = useTooltipDelay()
 
 const isComponent = (i: typeof props.item): i is ToolbarComponent =>
     'type' in i && i.type === 'component'
@@ -41,7 +43,13 @@ const resolvedTitle = computed(() => {
 
 <template>
     <component v-if="isComponent(item) && editor" :is="() => componentItem.render(editor!)" />
-    <a-tooltip v-else-if="!isComponent(item)" :title="resolvedTitle" placement="bottom">
+    <a-tooltip
+        :mouse-enter-delay="tooltipDelay"
+        :mouse-leave-delay="TOOLTIP_LEAVE_DELAY"
+        v-else-if="!isComponent(item)"
+        :title="resolvedTitle"
+        placement="bottom"
+    >
         <ToolbarButtonView
             :label="resolvedTitle"
             toggle

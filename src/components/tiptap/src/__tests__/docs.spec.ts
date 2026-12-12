@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
+import { TOOLTIP_ENTER_DELAY } from '../tooltip'
+
 const root = process.cwd()
 const read = (relative: string) => readFileSync(resolve(root, relative), 'utf8')
 
@@ -58,6 +60,11 @@ describe('文档与源码一致（P1-16）', () => {
         for (const key of ['count', 'words', 'limit', 'isOver']) {
             expect(readme).toContain(key)
         }
+    })
+
+    it('[P1-16] README 记录 tooltipDelay 默认值，且与常量一致（不写死数字）', () => {
+        expect(readme).toContain('`tooltipDelay`')
+        expect(readme).toContain(String(TOOLTIP_ENTER_DELAY))
     })
 
     it('[P1-16] AGENTS / CONTRIBUTING / CHANGELOG / 提案文件都存在', () => {

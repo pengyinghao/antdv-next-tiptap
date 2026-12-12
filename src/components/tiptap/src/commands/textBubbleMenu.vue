@@ -14,11 +14,13 @@ import StrikethroughIcon from '@/assets/icons/ri--strikethrough.svg'
 import UnderlineIcon from '@/assets/icons/ri--underline.svg'
 import { useLocale } from '@/composables/useLocale'
 
+import { useTooltipDelay, TOOLTIP_LEAVE_DELAY } from '../tooltip'
 import ColorButton from './colorButton.vue'
 
 const props = defineProps<{ editor: Editor }>()
 
 const { t } = useLocale()
+const tooltipDelay = useTooltipDelay()
 
 const hasExt = (name: string) =>
     props.editor.extensionManager.extensions.some((e) => e.name === name)
@@ -94,7 +96,12 @@ const getColor = (type: 'textStyle' | 'highlight', defaultColor: string = '#000'
     >
         <div class="text-bubble-menu">
             <template v-for="btn in visibleButtons" :key="btn.icon">
-                <a-tooltip :title="btn.title" placement="top">
+                <a-tooltip
+                    :mouse-enter-delay="tooltipDelay"
+                    :mouse-leave-delay="TOOLTIP_LEAVE_DELAY"
+                    :title="btn.title"
+                    placement="top"
+                >
                     <button
                         type="button"
                         class="bubble-btn"

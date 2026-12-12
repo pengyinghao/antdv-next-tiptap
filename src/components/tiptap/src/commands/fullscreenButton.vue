@@ -8,10 +8,12 @@ import FullscreenLineIcon from '@/assets/icons/ri--fullscreen-line.svg'
 import { useLocale } from '@/composables/useLocale'
 
 import ToolbarButtonView from '../toolbarButton.vue'
+import { useTooltipDelay, TOOLTIP_LEAVE_DELAY } from '../tooltip'
 
 const props = defineProps<{ editor: Editor }>()
 
 const { t } = useLocale()
+const tooltipDelay = useTooltipDelay()
 
 const isFullscreen = ref(false)
 
@@ -34,7 +36,12 @@ onUnmounted(() => document.removeEventListener('fullscreenchange', onFullscreenC
 </script>
 
 <template>
-    <a-tooltip :title="isFullscreen ? t('exitFullscreen') : t('fullscreen')" placement="bottom">
+    <a-tooltip
+        :mouse-enter-delay="tooltipDelay"
+        :mouse-leave-delay="TOOLTIP_LEAVE_DELAY"
+        :title="isFullscreen ? t('exitFullscreen') : t('fullscreen')"
+        placement="bottom"
+    >
         <ToolbarButtonView
             :label="isFullscreen ? t('exitFullscreen') : t('fullscreen')"
             toggle

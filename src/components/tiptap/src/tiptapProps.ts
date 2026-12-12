@@ -125,6 +125,11 @@ export interface EditorProps {
     minHeight?: number
     /** 内容区最大高度（px），超出后内容区滚动 */
     maxHeight?: number
+    /**
+     * 工具栏 / 浮层 tooltip 的进入延迟（秒），默认 0.5。
+     * 传 0 表示立即显示（antdv-next Tooltip 的 mouseEnterDelay 语义）。
+     */
+    tooltipDelay?: number
     /** 是否显示选区浮动工具栏（BubbleMenu），默认 true */
     bubbleMenu?: boolean
     /**
