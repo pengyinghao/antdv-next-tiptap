@@ -485,6 +485,12 @@ const uploadVideo = async (file: File, onProgress: (percent: number) => void) =>
 </script>
 ```
 
+## 移动端
+
+- 工具栏按钮点击热区统一为 40px，方便触摸操作
+- 图片 / 视频的编辑、删除面板都用 `click` 触发（不再依赖 hover）
+- 全屏仍依赖 `element.requestFullscreen()`，iOS Safari 不支持元素全屏，属于平台限制
+
 ## SSR / Nuxt
 
 组件已做 SSR 安全处理，服务端渲染不会因为 `document` 未定义而报错：
