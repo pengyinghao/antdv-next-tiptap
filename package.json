@@ -21,10 +21,8 @@
     "preview": "vite preview",
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
-    "lint": "run-s lint:*",
-    "lint:oxlint": "oxlint . --fix",
-    "lint:eslint": "eslint . --fix --cache",
-    "format": "oxfmt src/"
+    "lint": "oxlint . --fix",
+    "format": "oxfmt src/ smoke/ smoke.html"
   },
   "peerDependencies": {
     "antdv-next": "^1.8.5",
