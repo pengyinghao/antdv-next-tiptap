@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { EditorOptions } from '@tiptap/core'
 import type { EditorView } from '@tiptap/pm/view'
 
 import { CharacterCount } from '@tiptap/extensions/character-count'
@@ -109,7 +110,16 @@ const insertImageFromFile = (view: EditorView, file: File, pos?: number) => {
     }
 }
 
-const editor = useEditor({
+/** useEditor 选项：@tiptap/vue-3 v3 的类型里没有 immediatelyRender，这里做一次前向兼容扩展 */
+type UseEditorOptions = Partial<EditorOptions> & { immediatelyRender?: boolean }
+
+const editorOptions: UseEditorOptions = {
+    /**
+     * SSR 安全：显式关闭"立即渲染"。
+     * @tiptap/vue-3 的 useEditor 本身在 onMounted 才 new Editor（构造期会访问 document），
+     * 这里再声明一次与 @tiptap/react 的 SSR 约定保持一致，也避免未来版本改成 setup 阶段同步创建时炸掉。
+     */
+    immediatelyRender: false,
     content: parseInput(modelValue.value),
     extensions,
     editable: props.editable,
@@ -155,7 +165,9 @@ const editor = useEditor({
     onBlur: (e) => {
         emit('blur', getOutput(e.editor as Editor))
     }
-})
+}
+
+const editor = useEditor(editorOptions)
 
 const charCount = ref(0)
 

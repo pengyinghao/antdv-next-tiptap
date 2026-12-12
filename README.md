@@ -295,6 +295,24 @@ const uploadVideo = async (file: File, onProgress: (percent: number) => void) =>
 </script>
 ```
 
+## SSR / Nuxt
+
+组件已做 SSR 安全处理，服务端渲染不会因为 `document` 未定义而报错：
+
+- `useHighlighter` 的所有 DOM 访问都移到了 `onMounted`，并显式判断 `typeof document`
+- `useEditor` 传入 `immediatelyRender: false`，编辑器实例在客户端挂载后才创建
+- 服务端只输出编辑器容器，客户端 hydrate 后正常渲染内容
+
+编辑器本身依赖 DOM，在 Nuxt 里建议放进客户端组件：
+
+```vue
+<template>
+  <ClientOnly>
+    <AEditor v-model="content" />
+  </ClientOnly>
+</template>
+```
+
 ## 本地开发
 
 ```bash
