@@ -161,10 +161,25 @@ type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<s
 
 ### Events
 
-| 事件     | 回调参数                  | 说明                 |
-| -------- | ------------------------- | -------------------- |
-| `change` | `(value: string) => void` | 内容更新时触发       |
-| `blur`   | `(value: string) => void` | 编辑器失去焦点时触发 |
+| 事件              | 回调参数                            | 说明                                                     |
+| ----------------- | ----------------------------------- | -------------------------------------------------------- |
+| `change`          | `(value: string, editor: Editor)`   | 内容更新时触发，第二参是 Tiptap 实例                     |
+| `update`          | `(editor: Editor) => void`          | 内容更新时触发（与 `change` 同时，只是不序列化内容）     |
+| `blur`            | `(value: string) => void`           | 编辑器失去焦点时触发                                     |
+| `focus`           | `(editor: Editor) => void`          | 编辑器获得焦点时触发                                     |
+| `create`          | `(editor: Editor) => void`          | 编辑器实例创建完成时触发                                 |
+| `selectionUpdate` | `(editor: Editor) => void`          | 选区变化时触发                                           |
+| `destroy`         | `(editor: Editor) => void`          | 编辑器销毁时触发（运行时改 `disabledPlugins` / `wordCount` 重建编辑器也会触发一次） |
+
+```vue
+<AEditor
+  v-model="content"
+  @create="onCreate"
+  @change="(value, editor) => onChange(value, editor)"
+  @selection-update="onSelectionUpdate"
+  @destroy="onDestroy"
+/>
+```
 
 ### Slots
 

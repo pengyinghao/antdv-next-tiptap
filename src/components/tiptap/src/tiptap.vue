@@ -23,8 +23,20 @@ import ToolbarItem from './toolbarItem.vue'
 import './tiptap.scss'
 
 const emit = defineEmits<{
-    change: [value: string]
+    /** 内容变化：value 为当前输出，editor 为 Tiptap 实例 */
+    change: [value: string, editor: Editor]
+    /** 失焦：value 为当前输出 */
     blur: [value: string]
+    /** 获得焦点 */
+    focus: [editor: Editor]
+    /** 编辑器创建完成 */
+    create: [editor: Editor]
+    /** 内容更新（与 change 同时触发，便于只关心"有更新"的场景） */
+    update: [editor: Editor]
+    /** 选区变化 */
+    selectionUpdate: [editor: Editor]
+    /** 编辑器销毁（运行时重建扩展也会触发一次） */
+    destroy: [editor: Editor]
 }>()
 
 defineSlots<{
@@ -173,17 +185,29 @@ const createEditorOptions = (content: string | JSONContent): UseEditorOptions =>
             return true
         }
     },
-    onCreate: () => {
+    onCreate: ({ editor: instance }) => {
         syncCharCount()
+        emit('create', instance as Editor)
     },
     onUpdate: (e) => {
         const output = getOutput(e.editor as Editor)
         modelValue.value = output
-        emit('change', output)
+        emit('change', output, e.editor as Editor)
+        emit('update', e.editor as Editor)
         syncCharCount()
+    },
+    onSelectionUpdate: (e) => {
+        emit('selectionUpdate', e.editor as Editor)
+    },
+    onFocus: (e) => {
+        emit('focus', e.editor as Editor)
     },
     onBlur: (e) => {
         emit('blur', getOutput(e.editor as Editor))
+    },
+    // 注意：onDestroy 在 @tiptap/core 的类型里没有参数，实例从编辑器 ref 里取
+    onDestroy: () => {
+        if (editor.value) emit('destroy', editor.value)
     }
 })
 
