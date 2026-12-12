@@ -359,17 +359,16 @@ await run('视频：本地上传（a-upload-dragger）', async () => {
         buffer: Buffer.from([0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50])
     })
     await page.waitForTimeout(2500)
-    const n = await page.locator('[data-testid="editor-wrap"] .video-upload-node').count()
-    const video = await page.locator('[data-testid="editor-wrap"] .ProseMirror video').count()
-    if (video === 0) {
-        record(
-            '   └ 上传完成后是否替换为 video 节点',
-            'KNOWN',
-            `未替换（上传区仍在，video 节点 0 个 / 上传区 ${n} 个）。原因：videoUploadView.vue 用 schema.nodes['video'] 查找节点，但 videoNode.ts 里节点名是 'nativeVideo'，因此 replaceWithVideo 静默返回。该问题在升级前基线（antdv-next 1.3.5 + tiptap 3.26.1）上完全一致，属既有 bug，非本次升级回归`
-        )
-        return '上传区渲染正常，但不会替换成 video（既有 bug，与基线一致）'
-    }
-    return `上传区 → video 节点替换成功（${video} 个）`
+    // 修复后应当真正替换成 video 节点（曾因 schema.nodes['video'] 名字写错而静默失败）
+    const uploadNodes = await page.locator('[data-testid="editor-wrap"] .video-upload-node').count()
+    assert(uploadNodes === 0, `上传区未替换，仍有 ${uploadNodes} 个 .video-upload-node`)
+    const video = page
+        .locator('[data-testid="editor-wrap"] .ProseMirror video[src^="blob:"]')
+        .first()
+    await video.waitFor({ timeout: 8000 })
+    const src = await video.getAttribute('src')
+    assert(src && src.startsWith('blob:'), `视频 src 异常: ${src}`)
+    return '上传区 → 进度回调 → video(blob URL) 替换成功'
 })
 
 record(
