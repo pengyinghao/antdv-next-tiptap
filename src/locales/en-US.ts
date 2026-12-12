@@ -120,6 +120,13 @@ export default {
     imageUploadTitle: 'Click or drag a file here to upload',
     imageUploadHint: 'PNG, JPG, GIF, WEBP supported',
 
+    // 上传通用提示
+    uploadTypeNotAllowed: 'Unsupported file type',
+    uploadFileTooLarge: 'File exceeds the size limit',
+    videoUploadFailed: 'Video upload failed',
+    videoUploadUnavailable: 'No video upload handler configured',
+    imageUploadFailed: 'Image upload failed',
+
     // videoUploadView.vue
     videoUploadTitle: 'Click or drag a file here to upload',
     videoUploadHint: 'MP4, WEBM, MOV, AVI, MKV supported'

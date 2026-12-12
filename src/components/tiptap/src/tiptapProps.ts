@@ -80,14 +80,15 @@ export interface EditorProps {
      */
     disabledPlugins?: PluginName[]
     /**
-     * 自定义图片上传函数，返回图片 URL
-     * 不提供时使用 base64 内嵌
+     * 自定义图片上传函数，返回图片 URL；onProgress 传入 0-100 的上传进度
+     * 不提供时使用 base64 内嵌（单文件上限 10MB）
      * @example async (file) => { const url = await uploadToOSS(file); return url }
      */
     uploadImage?: UploadFn
     /**
      * 自定义视频上传函数，返回视频 URL；onProgress 传入 0-100 的上传进度
-     * 不提供时仅支持输入视频地址，无本地上传入口
+     * 不提供时视频菜单只保留「插入视频地址」，不展示本地上传入口；
+     * 提供后本地上传单文件上限 100MB
      * @example async (file, onProgress) => { const url = await uploadToOSS(file, onProgress); return url }
      */
     uploadVideo?: UploadFn

@@ -137,8 +137,8 @@ const content = ref('')
 | `outputFormat`    | `'html' \| 'json'`                      | `'html'`    | `modelValue` 的输出格式                                      |
 | `locale`          | `'zh-CN' \| 'en-US' \| LocaleMessages` | `'zh-CN'`   | 界面语言；可传内置语言标识，也可传完整的自定义消息对象       |
 | `disabledPlugins` | `PluginName[]`                          | `[]`        | 需要禁用的插件名称列表                                       |
-| `uploadImage`     | `UploadFn`                              | `undefined` | 自定义图片上传函数；未提供时图片以 base64 内嵌               |
-| `uploadVideo`     | `UploadFn`                              | `undefined` | 自定义视频上传函数；未提供时仅支持输入视频地址               |
+| `uploadImage`     | `UploadFn`                              | `undefined` | 自定义图片上传函数；未提供时图片以 base64 内嵌（上限 10MB）  |
+| `uploadVideo`     | `UploadFn`                              | `undefined` | 自定义视频上传函数；未提供时只保留「插入视频地址」，无本地上传入口；上传上限 100MB |
 | `wordCount`       | `true \| number`                        | `undefined` | 字符计数；传入数字时同时限制最大字符数                       |
 
 ```ts
@@ -326,6 +326,9 @@ const myLocale: LocaleMessages = {
 
 ### 图片上传
 
+未传入 `uploadImage` 时，本地图片会转成 base64 直接内嵌（单个文件上限 10MB）；
+传入后走自定义上传，粘贴 / 拖拽图片同样会使用占位节点并展示上传进度。
+
 ```vue
 <template>
   <AEditor v-model="content" :upload-image="uploadImage" />
@@ -346,6 +349,8 @@ const uploadImage = async (file: File, onProgress: (percent: number) => void) =>
 ```
 
 ### 视频上传
+
+传入 `uploadVideo` 后，视频菜单才会出现「本地上传」入口；单个文件上限 100MB。未传入时菜单里只有「插入视频地址」。
 
 ```vue
 <template>

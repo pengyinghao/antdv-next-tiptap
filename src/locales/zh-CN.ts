@@ -120,6 +120,13 @@ export default {
     imageUploadTitle: '点击或拖动文件到此区域上传',
     imageUploadHint: '支持 PNG, JPG, GIF, WEBP',
 
+    // 上传通用提示
+    uploadTypeNotAllowed: '不支持的文件类型',
+    uploadFileTooLarge: '文件超出大小限制',
+    videoUploadFailed: '视频上传失败',
+    videoUploadUnavailable: '未配置视频上传函数',
+    imageUploadFailed: '图片上传失败',
+
     // videoUploadView.vue
     videoUploadTitle: '点击或拖动文件到此区域上传',
     videoUploadHint: '支持 MP4, WEBM, MOV, AVI, MKV'

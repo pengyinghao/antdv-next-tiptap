@@ -1,16 +1,20 @@
 <script lang="ts" setup>
 import type { Editor } from '@tiptap/vue-3'
 
-import { ref } from 'vue'
+import { inject, ref } from 'vue'
 
 import VideoLineIcon from '@/assets/icons/ri--video-line.svg'
 import { useLocale } from '@/composables/useLocale'
 
+import { uploadVideoKey } from '../injectionKeys'
 import VideoModal, { type VideoFormData } from './videoModal.vue'
 
 const props = defineProps<{ editor?: Editor }>()
 
 const { t } = useLocale()
+
+// 未配置 uploadVideo 时不展示「本地上传」入口（README / tiptapProps 的约定）
+const uploadVideo = inject(uploadVideoKey, undefined)
 
 const modalOpen = ref(false)
 
@@ -38,7 +42,7 @@ const handleConfirm = (data: VideoFormData) => {
                 <a-menu-item key="url" @click="modalOpen = true">{{
                     t('insertVideoUrl')
                 }}</a-menu-item>
-                <a-menu-item key="local" @click="insertUploadArea">{{
+                <a-menu-item v-if="uploadVideo" key="local" @click="insertUploadArea">{{
                     t('localUpload')
                 }}</a-menu-item>
             </a-menu>
