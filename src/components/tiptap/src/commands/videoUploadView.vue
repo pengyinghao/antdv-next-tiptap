@@ -18,7 +18,7 @@ const props = defineProps(nodeViewProps)
 
 const { t } = useLocale()
 
-// 注入上传函数，如果没有配置则使用 FileReader 转 Base64
+// 注入上传函数（Ref，运行时替换 prop 即时生效）
 const uploadVideo = inject(uploadVideoKey, undefined)
 
 // 上传状态
@@ -72,11 +72,12 @@ const handleCustomUpload = ({ file, onProgress, onSuccess, onError }: any) => {
     }
 
     // 如果配置了自定义上传函数则使用，否则使用 Base64
-    if (uploadVideo) {
-        uploadVideo(f, (pct) => {
-            progress.value = pct
-            onProgress({ percent: pct })
-        })
+    if (uploadVideo?.value) {
+        uploadVideo
+            .value(f, (pct) => {
+                progress.value = pct
+                onProgress({ percent: pct })
+            })
             .then((src) => {
                 onSuccess(src)
                 replaceWithVideo(src)

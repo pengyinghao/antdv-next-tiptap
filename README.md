@@ -145,6 +145,12 @@ const content = ref('')
 type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<string>
 ```
 
+以上 props 都支持运行时修改，无需重新挂载：
+
+- `editable`、`uploadImage` / `uploadVideo`：直接生效（子组件通过 ref 读取）
+- `disabledPlugins`、`wordCount`（数字上限）：会重建编辑器实例，内容不丢失
+- `height`、`locale`、`outputFormat`：响应式更新
+
 ### Events
 
 | 事件     | 回调参数                  | 说明                 |
