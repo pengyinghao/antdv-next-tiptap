@@ -1,6 +1,7 @@
 # Changelog
 
-本文件按 commit 历史整理。版本号对应 npm 上的 `antdv-next-tiptap`。
+1.0.x 部分按 commit 历史整理；之后的版本由 [changesets](https://github.com/changesets/changesets)
+（`pnpm changeset` → `pnpm changeset:version`）生成，版本号对应 npm 上的 `antdv-next-tiptap`。
 
 ## Unreleased
 

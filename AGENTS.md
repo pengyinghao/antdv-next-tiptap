@@ -75,7 +75,11 @@ docs/PROPOSALS.md            # 新能力提案（只写提案，不实现）
 - `@tiptap/vue-3` 的 `editor.state` 是双 rAF 防抖的，断言工具栏激活态等要等它刷新（见测试里的 `flush`）。
 - 避免 `vi.fn()` 不带类型参数（oxlint 的 `vitest/require-mock-type-parameters` 会报错）。
 
-## 发版
+## 发版（changesets）
 
-改 `package.json` 版本号 → 打 `vX.Y.Z` tag → `publish.yml` 校验版本并发布到 npm；
-`main` 分支的 `deploy.yml` 部署 demo，`ci.yml` 在 push/PR 上跑检查。
+1. 改动里加 changeset：`pnpm changeset`（`patch` / `minor` / `major` + 说明）
+2. `pnpm changeset:version` 更新 `CHANGELOG.md` 与 `package.json` 版本，提交
+3. 打 `vX.Y.Z` tag 推送 → `publish.yml` 校验「tag == package.json version」，跑完整检查后
+   用 `NODE_AUTH_TOKEN` + `--provenance` 发布 npm
+
+`main` 分支的 `deploy.yml` 部署 demo（`dist-demo`），`ci.yml` 在 push/PR 上跑检查（含 `check:dist` 体积守门）。

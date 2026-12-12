@@ -43,9 +43,13 @@ pnpm build:lib
 - 正文写清：改了哪些文件、为什么、证据（用例/命令）
 - 公开行为变更必须更新 README 与 CHANGELOG 的 Unreleased 段
 
-## 发布
+## 发布（changesets）
 
-1. 更新 `package.json` 的 `version`
-2. 更新 `CHANGELOG.md`
-3. 打 tag：`git tag vX.Y.Z && git push origin vX.Y.Z`
-4. `publish.yml` 会校验版本号与 tag 一致后 `pnpm build:lib` 并发布 npm
+1. 改动 PR 里跑一次 `pnpm changeset`，选择 `patch` / `minor` / `major` 并写清变更说明（生成 `.changeset/*.md`）
+2. 发版时跑 `pnpm changeset:version`：它会把 changeset 合并进 `CHANGELOG.md` 并更新 `package.json` 的 `version`
+3. 提交这次版本变更（`chore: release vX.Y.Z`）
+4. 打 tag：`git tag vX.Y.Z && git push origin vX.Y.Z`
+
+> tag 必须与 `package.json` 的 `version` 完全一致（`publish.yml` 会校验，不一致直接失败）。
+> `publish.yml` 会在发布前跑 `type-check` / `lint` / `format:check` / `test:run` / `build:lib` / `check:dist`，
+> 然后用 `NODE_AUTH_TOKEN` + `--provenance` 发布到 npm。

@@ -30,7 +30,10 @@
     "test": "vitest",
     "test:run": "vitest run",
     "format": "oxfmt src/",
-    "format:check": "oxfmt --check src/"
+    "format:check": "oxfmt --check src/",
+    "changeset": "changeset",
+    "changeset:status": "changeset status",
+    "changeset:version": "changeset version"
   },
   "peerDependencies": {
     "@tiptap/core": "^3.26.0",
@@ -82,6 +85,7 @@
   "devDependencies": {
     "@antdv-next/auto-import-resolver": "^1.1.0",
     "@antdv-next/unocss": "^1.1.0",
+    "@changesets/cli": "^3.2.0",
     "@tsconfig/node24": "^24.0.4",
     "@types/jsdom": "^28.0.3",
     "@types/node": "^25.9.3",
