@@ -10,8 +10,8 @@ import ArrowRightLineIcon from '@/assets/icons/ri--arrow-right-line.svg'
 import ArrowUpLineIcon from '@/assets/icons/ri--arrow-up-line.svg'
 import DeleteBinLineIcon from '@/assets/icons/ri--delete-bin-line.svg'
 import DragMoveLineIcon from '@/assets/icons/ri--drag-move-line.svg'
-import FullScreenExitLineIcon from '@/assets/icons/ri--fullscreen-exit-line.svg'
-import FullScreenLineIcon from '@/assets/icons/ri--fullscreen-line.svg'
+import MergeCellsIcon from '@/assets/icons/ri--merge-cells-horizontal.svg'
+import SplitCellsIcon from '@/assets/icons/ri--split-cells-horizontal.svg'
 import SubtractLineIcon from '@/assets/icons/ri--subtract-line.svg'
 import { useLocale } from '@/composables/useLocale'
 
@@ -62,13 +62,13 @@ const actions = computed(() => [
     },
     { divider: true },
     {
-        icon: FullScreenExitLineIcon,
+        icon: MergeCellsIcon,
         title: t('mergeCells'),
         action: () => props.editor.chain().focus().mergeCells().run(),
         isDisabled: () => !props.editor.can().mergeCells()
     },
     {
-        icon: FullScreenLineIcon,
+        icon: SplitCellsIcon,
         title: t('splitCell'),
         action: () => props.editor.chain().focus().splitCell().run(),
         isDisabled: () => !props.editor.can().splitCell()
