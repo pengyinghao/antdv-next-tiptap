@@ -15,6 +15,7 @@ import { enUS, localeKey, zhCN } from '@/locales'
 
 import type { AEditorExpose, EditorProps } from './tiptapProps'
 
+import AppWrapper from './appWrapper.vue'
 import { registerPendingUpload } from './commands/pendingUploads'
 import TableToolbar from './commands/tableToolbar.vue'
 import TextBubbleMenu from './commands/textBubbleMenu.vue'
@@ -68,6 +69,7 @@ const props = withDefaults(defineProps<EditorProps>(), {
     wordCount: undefined,
     toolbar: undefined,
     bubbleMenu: undefined,
+    appWrapper: true,
     maxImageSize: MAX_IMAGE_SIZE,
     maxVideoSize: MAX_VIDEO_SIZE
 })
@@ -354,7 +356,7 @@ defineExpose<AEditorExpose>({
 </script>
 
 <template>
-    <a-app>
+    <AppWrapper :enabled="props.appWrapper">
         <div ref="rootEl" class="editor" :class="{ 'tiptap-dark': isDark }">
             <div
                 v-if="props.toolbar !== false"
@@ -409,5 +411,5 @@ defineExpose<AEditorExpose>({
                 <TextBubbleMenu v-if="editor" :editor="editor" />
             </div>
         </div>
-    </a-app>
+    </AppWrapper>
 </template>

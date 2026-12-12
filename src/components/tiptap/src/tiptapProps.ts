@@ -128,6 +128,11 @@ export interface EditorProps {
     /** 是否显示选区浮动工具栏（BubbleMenu），默认 true */
     bubbleMenu?: boolean
     /**
+     * 是否用 antdv-next 的 `a-app` 包一层，默认 true。
+     * 宿主已经有 `a-app` 时传 false 避免嵌套（message/notification 静态方法仍可用）。
+     */
+    appWrapper?: boolean
+    /**
      * 主题模式
      * - `'auto'`（默认）：跟随 antdv-next ConfigProvider 的 theme（darkAlgorithm 视为深色），
      *   并兼容旧的 `<html class="dark">`

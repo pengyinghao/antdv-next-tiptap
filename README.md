@@ -138,6 +138,7 @@ const content = ref('')
 | `placeholder`     | `string`                                | `undefined` | 空内容占位提示；不传则不启用 Placeholder 扩展                |
 | `autofocus`       | `boolean \| FocusPosition`             | `false`     | 挂载后自动聚焦，`true` 聚焦到文末，也可传 `'start'` / `'end'` 等 |
 | `bubbleMenu`      | `boolean`                               | `true`      | 是否显示选区浮动工具栏                                       |
+| `appWrapper`      | `boolean`                               | `true`      | 是否用 `a-app` 包一层；宿主已有 `a-app` 时传 `false` 避免嵌套 |
 | `theme`           | `'light' \| 'dark' \| 'auto'`          | `'auto'`    | 主题模式；`auto` 跟随 ConfigProvider（`darkAlgorithm`）并兼容 `html.dark` |
 | `editable`        | `boolean`                               | `true`      | 是否允许编辑                                                 |
 | `outputFormat`    | `'html' \| 'json'`                      | `'html'`    | `modelValue` 的输出格式                                      |
