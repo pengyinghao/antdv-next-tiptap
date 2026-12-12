@@ -234,8 +234,10 @@ html.dark {
                 @apply font-bold text-left;
             }
 
+            // 多选单元格的遮罩：半透明，保证单元格内容仍然可读
             .selectedCell::after {
-                @apply content-empty absolute inset-0 pointer-events-none z-2 bg-ant-primary;
+                @apply content-empty absolute inset-0 pointer-events-none z-2;
+                background-color: color-mix(in srgb, var(--ant-color-primary) 12%, transparent);
             }
 
             .column-resize-handle {
