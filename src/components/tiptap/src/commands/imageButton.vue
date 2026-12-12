@@ -20,10 +20,21 @@ const insertUploadArea = () => {
 
 const handleConfirm = (data: ImageFormData) => {
     if (!props.editor) return
+    // 用 insertContent 而不是 setImage：setImage 的类型只声明了 src/alt/title，
+    // 而 image 扩展额外有 width / height / display 属性，弹窗里收集的宽高要一起写进去
     props.editor
         .chain()
         .focus()
-        .setImage({ src: data.src, alt: data.alt || undefined })
+        .insertContent({
+            type: 'image',
+            attrs: {
+                src: data.src,
+                alt: data.alt || null,
+                width: data.width,
+                height: data.height,
+                display: 'inline'
+            }
+        })
         .run()
 }
 </script>
