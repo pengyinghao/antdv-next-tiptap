@@ -1,0 +1,67 @@
+# Changelog
+
+本文件按 commit 历史整理。版本号对应 npm 上的 `antdv-next-tiptap`。
+
+## Unreleased
+
+### Added
+
+- **对外 API**：`AEditor` 暴露 `editor` / `getHTML` / `getJSON` / `getText` / `isEmpty` / `focus` / `clearContent`，
+  类型 `AEditorExpose`、`UploadFn` 从包入口导出
+- **事件**：新增 `create` / `update` / `selectionUpdate` / `focus` / `destroy`；`change` 增加第二个参数 `editor`
+- **Props**：`placeholder`、`autofocus`、`minHeight`、`maxHeight`、`bubbleMenu`、`theme`、
+  `plugins`、`extensions`、`toolbar`
+- **查找替换**：内置 `searchAndReplace` 插件，工具栏面板 + `Ctrl/Cmd+F`，支持上一个/下一个/替换/全部替换，可禁用
+- **字数统计**：同时展示 `characters()` 与 `words()`，超限变红 + `title` 提示 + `aria-live`；
+  `word-count` 插槽参数扩展为 `{ count, words, limit, isOver }`
+- **主题**：`theme` prop（`light` / `dark` / `auto`），`--tiptap-*` CSS 变量（背景、文字、边框、代码块、滚动条、highlight 主题）
+- **无障碍**：工具栏 `role="toolbar"` + `aria-label`，按钮改为真实 `<button>` 并带
+  `aria-label` / `aria-pressed` / `aria-disabled` / `aria-haspopup` / `aria-expanded`，
+  Tab / Enter / Space 可用；弹窗打开聚焦首个输入框、Esc 关闭、关闭归还焦点
+- **工程**：vitest 测试基建（jsdom + setup）、PR 级 `ci.yml`、`format:check`、
+  `tsconfig` 排除测试目录、`AGENTS.md` / `CONTRIBUTING.md` / `docs/PROPOSALS.md`
+
+### Changed
+
+- `disabledPlugins`、`wordCount`（数字上限）、`uploadImage` / `uploadVideo`、`editable`、`locale` 等 props 支持运行时修改
+  （扩展或上限变化会重建编辑器，内容保留）
+- 视频未传 `uploadVideo` 时不再展示「本地上传」入口，也不再回退到 base64；本地上传单文件上限 100MB
+- 图片：URL 插入时写入 `width` / `height`；粘贴/拖拽改为占位节点 + 上传进度，失败有 `a-message.error` 提示；
+  未传 `uploadImage` 时 base64 内嵌上限 10MB
+- 表格：合并/拆分单元格换专用图标；多选单元格遮罩改为半透明
+- 视频编辑面板由 hover 改为 click；工具栏点击热区统一 40px
+- 链接插入不再隐式调用 `setUnderline` / `setColor`，样式交给 CSS
+- 默认主题跟随 antdv-next `ConfigProvider`（`darkAlgorithm`），保留 `html.dark` 兼容
+- `pnpm lint` 改为只检查（`lint:fix` 自动修复），移除不可用的 eslint 分支
+
+### Fixed
+
+- SSR：`useHighlight` 的 `document` 访问移入 `onMounted`，`useEditor` 显式 `immediatelyRender: false`
+- 视频本地上传后不替换节点（`schema.nodes['video']` → `nativeVideo`）
+- 运行时修改 `wordCount` / `toolbar` 时被 Vue Boolean 强制转换，导致字数统计常驻、工具栏消失
+- 每个编辑器实例各插一个 highlight `<link>` 且不清理（改为单例 + 引用计数）
+- 粘贴/拖拽插图丢失进度、失败无提示且吞异常
+
+## 1.0.5
+
+- 修复打包问题（lib 构建产物与类型输出）
+
+## 1.0.4
+
+- 新增图片 / 视频上传（点击 + 拖拽）
+- 组件重命名为 `AEditor`，补齐类型导出
+- 图标从 iconify 换成本地 Remix SVG
+- 升级 antdv-next / tiptap 依赖
+
+## 1.0.3
+
+- 修复字号扩展导入（改用 `@tiptap/extension-text-style`）
+
+## 1.0.2
+
+- 重构打印功能
+- 更新 README
+
+## 1.0.1
+
+- 修复 CSS 导出错误

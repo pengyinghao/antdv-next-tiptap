@@ -138,6 +138,7 @@ const content = ref('')
 | `placeholder`     | `string`                                | `undefined` | 空内容占位提示；不传则不启用 Placeholder 扩展                |
 | `autofocus`       | `boolean \| FocusPosition`             | `false`     | 挂载后自动聚焦，`true` 聚焦到文末，也可传 `'start'` / `'end'` 等 |
 | `bubbleMenu`      | `boolean`                               | `true`      | 是否显示选区浮动工具栏                                       |
+| `theme`           | `'light' \| 'dark' \| 'auto'`          | `'auto'`    | 主题模式；`auto` 跟随 ConfigProvider（`darkAlgorithm`）并兼容 `html.dark` |
 | `editable`        | `boolean`                               | `true`      | 是否允许编辑                                                 |
 | `outputFormat`    | `'html' \| 'json'`                      | `'html'`    | `modelValue` 的输出格式                                      |
 | `locale`          | `'zh-CN' \| 'en-US' \| LocaleMessages` | `'zh-CN'`   | 界面语言；可传内置语言标识，也可传完整的自定义消息对象       |
@@ -275,11 +276,13 @@ const handleSubmit = async () => {
 | `highlight`      | 文字高亮             |
 | `link`           | 超链接               |
 | `image`          | 图片插入与上传       |
+| `imageUpload`    | 图片上传占位节点（`image` 的子扩展，随 `image` 一起启停） |
 | `video`          | 视频嵌入与上传       |
+| `videoUpload`    | 视频上传占位节点（`video` 的子扩展，随 `video` 一起启停） |
 | `table`          | 表格                 |
 | `fontFamily`     | 字体                 |
 | `fontSize`       | 字号                 |
-| `searchAndReplace` | 查找替换（Ctrl/Cmd+F 打开面板，支持上一个/下一个/替换/全部替换） |
+| `searchAndReplace` | 查找替换（`Ctrl/Cmd+F` 打开面板，支持上一个/下一个/替换/全部替换） |
 | `print`          | 打印                 |
 | `fullscreen`     | 全屏模式             |
 
