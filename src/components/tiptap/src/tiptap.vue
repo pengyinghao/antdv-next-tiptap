@@ -26,6 +26,7 @@ import {
     uploadImageKey,
     uploadVideoKey
 } from './injectionKeys'
+import { normalizeToolbarItems } from './toolbar'
 import ToolbarItem from './toolbarItem.vue'
 import { MAX_IMAGE_SIZE, MAX_VIDEO_SIZE } from './uploadLimits'
 import './tiptap.scss'
@@ -149,8 +150,8 @@ const editorExtensions = computed(() => {
  */
 const toolbarItems = computed(() => {
     if (props.toolbar === false) return []
-    if (props.toolbar) return props.toolbar
-    return activePlugins.value.flatMap((p) => p.toolbar ?? [])
+    if (props.toolbar) return normalizeToolbarItems(props.toolbar)
+    return normalizeToolbarItems(activePlugins.value.flatMap((p) => p.toolbar ?? []))
 })
 
 /**
