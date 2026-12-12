@@ -16,7 +16,7 @@ const { t } = useLocale()
 const isFullscreen = ref(false)
 
 const toggle = () => {
-    const el = props.editor.view.dom.closest('.editor') as HTMLElement | null
+    const el = props.editor.view.dom.closest('.antdv-tiptap, .editor') as HTMLElement | null
     if (!el) return
     if (!document.fullscreenElement) {
         el.requestFullscreen()

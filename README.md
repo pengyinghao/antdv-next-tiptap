@@ -311,7 +311,7 @@ const handleSubmit = async () => {
 | `--tiptap-highlight-theme` / `--tiptap-highlight-theme-dark` | 代码高亮主题（见下） |
 
 ```css
-/* 在宿主里覆盖：可以挂在 .editor 上，也可以挂在更外层的容器上 */
+/* 在宿主里覆盖：可以挂在 .antdv-tiptap 上，也可以挂在更外层的容器上 */
 .antdv-tiptap-wrapper {
   --tiptap-bg: #fafafa;
   --tiptap-border: #e5e5e5;
@@ -323,11 +323,14 @@ const handleSubmit = async () => {
 其它主题直接给完整 CSS URL 即可（由宿主自己加载）：
 
 ```css
-.editor {
+.antdv-tiptap {
   --tiptap-highlight-theme: github;
   --tiptap-highlight-theme-dark: https://cdn.example.com/highlight/monokai.css;
 }
 ```
+
+> 根节点同时保留 `.editor` 类名作为兼容别名（旧代码里针对 `.editor` 的样式仍然生效），
+> 新代码请使用 `.antdv-tiptap`。
 
 同一个页面只会插入一个 highlight.js `<link>`，所有编辑器实例共享，最后一个实例卸载时清理。
 

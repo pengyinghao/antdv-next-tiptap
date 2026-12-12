@@ -1,7 +1,8 @@
 // ── 编辑区主题变量 ────────────────────────────────────────────────
-// 宿主可以在 .editor（或更高层）覆盖这些变量来自定义外观；
+// 根节点统一使用 .antdv-tiptap 命名空间（同时保留 .editor 兼容类名，见 CHANGELOG）；
+// 宿主可以在 .antdv-tiptap（或更高层）覆盖这些变量来自定义外观；
 // --tiptap-highlight-theme* 的值可以是内置名 github / github-dark，或完整 CSS URL。
-.editor {
+.antdv-tiptap {
     --tiptap-bg: var(--ant-color-bg-container);
     --tiptap-text: var(--ant-color-text);
     --tiptap-text-secondary: var(--ant-color-text-secondary);

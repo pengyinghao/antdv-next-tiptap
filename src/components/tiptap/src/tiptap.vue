@@ -357,10 +357,10 @@ defineExpose<AEditorExpose>({
 
 <template>
     <AppWrapper :enabled="props.appWrapper">
-        <div ref="rootEl" class="editor" :class="{ 'tiptap-dark': isDark }">
+        <div ref="rootEl" class="editor antdv-tiptap" :class="{ 'tiptap-dark': isDark }">
             <div
                 v-if="props.toolbar !== false"
-                class="editor-toolbar"
+                class="editor-toolbar antdv-tiptap-toolbar"
                 role="toolbar"
                 :aria-label="reactiveLocale.editorToolbar"
             >
@@ -372,7 +372,7 @@ defineExpose<AEditorExpose>({
             <EditorContent
                 key="editor-content"
                 :editor="editor"
-                class="editor-content"
+                class="editor-content antdv-tiptap-content"
                 :style="contentStyle"
             />
             <template v-if="props.wordCount !== undefined" key="word-count">
@@ -384,7 +384,7 @@ defineExpose<AEditorExpose>({
                     :is-over="isOverLimit"
                 >
                     <div
-                        class="editor-word-count"
+                        class="editor-word-count antdv-tiptap-word-count"
                         :class="{ 'is-over': isOverLimit }"
                         :title="isOverLimit ? reactiveLocale.wordCountOverLimit : undefined"
                         aria-live="polite"
@@ -404,10 +404,13 @@ defineExpose<AEditorExpose>({
                 不能作为兄弟节点的插入锚点，否则 Vue 的 insertBefore 会命中游离节点报 NotFoundError。
                 这里各包一层稳定的 div，让 .editor 的子节点结构固定。
             -->
-            <div v-if="tableEnabled" class="editor-overlay">
+            <div v-if="tableEnabled" class="editor-overlay antdv-tiptap-overlay">
                 <TableToolbar v-if="editor" :editor="editor" />
             </div>
-            <div v-if="props.editable && props.bubbleMenu !== false" class="editor-overlay">
+            <div
+                v-if="props.editable && props.bubbleMenu !== false"
+                class="editor-overlay antdv-tiptap-overlay"
+            >
                 <TextBubbleMenu v-if="editor" :editor="editor" />
             </div>
         </div>

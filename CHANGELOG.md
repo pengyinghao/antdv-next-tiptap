@@ -27,6 +27,9 @@
 
 ### Changed
 
+- 根节点类名收进 `.antdv-tiptap` 命名空间（`.antdv-tiptap-toolbar` / `-content` / `-word-count` 等），
+  `.editor` / `.editor-*` 保留一层兼容别名；旧样式无需改，新样式建议用 `.antdv-tiptap`
+
 - `disabledPlugins`、`wordCount`（数字上限）、`uploadImage` / `uploadVideo`、`editable`、`locale` 等 props 支持运行时修改
   （扩展或上限变化会重建编辑器，内容保留）
 - 视频未传 `uploadVideo` 时不再展示「本地上传」入口，也不再回退到 base64；本地上传单文件上限 100MB
