@@ -17,12 +17,15 @@ export const undoRedoPlugin: EditorPlugin = {
         {
             icon: ArrowGoBackLineIcon,
             title: 'undo',
-            action: (editor) => editor.chain().focus().undo().run()
+            action: (editor) => editor.chain().focus().undo().run(),
+            // 没有可撤销的步骤时按钮置灰（与表格工具栏的 can() 做法一致）
+            isDisabled: (editor) => !editor.can().undo()
         },
         {
             icon: ArrowGoForwardLineIcon,
             title: 'redo',
-            action: (editor) => editor.chain().focus().redo().run()
+            action: (editor) => editor.chain().focus().redo().run(),
+            isDisabled: (editor) => !editor.can().redo()
         }
     ]
 }
