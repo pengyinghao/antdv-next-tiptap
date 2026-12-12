@@ -40,7 +40,12 @@ const emit = defineEmits<{
 }>()
 
 defineSlots<{
-    'word-count'(props: { count: number; limit: true | number }): unknown
+    'word-count'(props: {
+        count: number
+        words: number
+        limit: true | number | undefined
+        isOver: boolean
+    }): unknown
 }>()
 
 const modelValue = defineModel('modelValue', { type: String })
@@ -214,11 +219,19 @@ const createEditorOptions = (content: string | JSONContent): UseEditorOptions =>
 const editor = useEditor(createEditorOptions(parseInput(modelValue.value)))
 
 const charCount = ref(0)
+/** 词数（CharacterCount.words()） */
+const wordCount = ref(0)
 
-/** 同步字符计数（CharacterCount 的 storage 不是响应式的，需要手动取） */
+/** 同步字符 / 词数计数（CharacterCount 的 storage 不是响应式的，需要手动取） */
 const syncCharCount = () => {
     charCount.value = editor.value?.storage.characterCount?.characters() ?? 0
+    wordCount.value = editor.value?.storage.characterCount?.words() ?? 0
 }
+
+/** 是否超出 wordCount 上限（只在 wordCount 传数字时有效） */
+const isOverLimit = computed(
+    () => typeof props.wordCount === 'number' && charCount.value > props.wordCount
+)
 
 /**
  * 扩展集合的签名：disabledPlugins 运行时变化导致扩展增删时，用这个签名触发编辑器重建。
@@ -324,12 +337,26 @@ defineExpose<AEditorExpose>({
                 :style="contentStyle"
             />
             <template v-if="props.wordCount !== undefined" key="word-count">
-                <slot name="word-count" :count="charCount" :limit="props.wordCount">
-                    <div class="editor-word-count">
+                <slot
+                    name="word-count"
+                    :count="charCount"
+                    :words="wordCount"
+                    :limit="props.wordCount"
+                    :is-over="isOverLimit"
+                >
+                    <div
+                        class="editor-word-count"
+                        :class="{ 'is-over': isOverLimit }"
+                        :title="isOverLimit ? reactiveLocale.wordCountOverLimit : undefined"
+                        aria-live="polite"
+                    >
                         <span>{{ reactiveLocale.wordCount }}</span>
 
                         {{ charCount }}
                         {{ typeof props.wordCount === 'number' ? ` / ${props.wordCount}` : '' }}
+                        <span class="editor-word-count__words">
+                            · {{ reactiveLocale.wordCountWords }} {{ wordCount }}
+                        </span>
                     </div>
                 </slot>
             </template>

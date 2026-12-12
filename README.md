@@ -185,15 +185,23 @@ type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<s
 
 | 插槽         | 参数                                       | 说明               |
 | ------------ | ------------------------------------------ | ------------------ |
-| `word-count` | `{ count: number; limit: true \| number }` | 自定义字符计数区域 |
+| `word-count` | `{ count: number; words: number; limit: true \| number \| undefined; isOver: boolean }` | 自定义字符计数区域 |
 
 ```vue
 <AEditor :word-count="500">
-  <template #word-count="{ count, limit }">
-    <span>{{ count }} / {{ limit }}</span>
+  <template #word-count="{ count, words, limit, isOver }">
+    <span :class="{ danger: isOver }">{{ count }} / {{ limit }} · 词数 {{ words }}</span>
   </template>
 </AEditor>
 ```
+
+字数统计同时展示 `characters()` 与 `words()`，超限时计数区变红并在 `title` 里给出提示（容器带 `aria-live="polite"`）。
+
+`wordCount` 传数字时是**硬上限**（不是允许超限后提示）：
+
+- 单次输入超过上限的事务会被 Tiptap CharacterCount 直接拒绝（超出的字不会写进文档）
+- 粘贴超长内容会被截断到上限内
+- 初始 `modelValue` 超过上限时原样载入，计数区立即标红提示；之后的编辑仍受上限约束
 
 ### 实例方法
 

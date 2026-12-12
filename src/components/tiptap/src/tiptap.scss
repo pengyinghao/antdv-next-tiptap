@@ -188,6 +188,12 @@ html.dark {
         @apply text-right px-ant-sm py-ant-xs text-12px;
         color: var(--ant-color-text-tertiary);
         border-top: 1px solid var(--ant-color-border-secondary);
+
+        // 超出 wordCount 上限
+        &.is-over {
+            color: var(--ant-color-error);
+            font-weight: 500;
+        }
     }
 
     .tiptap {

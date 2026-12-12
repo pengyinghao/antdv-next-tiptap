@@ -120,6 +120,9 @@ export default {
     imageUploadTitle: 'Click or drag a file here to upload',
     imageUploadHint: 'PNG, JPG, GIF, WEBP supported',
 
+    wordCountWords: 'Words',
+    wordCountOverLimit: 'Exceeds the character limit',
+
     // 上传通用提示
     uploadTypeNotAllowed: 'Unsupported file type',
     uploadFileTooLarge: 'File exceeds the size limit',

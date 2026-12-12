@@ -120,6 +120,9 @@ export default {
     imageUploadTitle: '点击或拖动文件到此区域上传',
     imageUploadHint: '支持 PNG, JPG, GIF, WEBP',
 
+    wordCountWords: '词数',
+    wordCountOverLimit: '已超出字数上限',
+
     // 上传通用提示
     uploadTypeNotAllowed: '不支持的文件类型',
     uploadFileTooLarge: '文件超出大小限制',
