@@ -37,7 +37,7 @@ const triggerPaste = (wrapper: VueWrapper, file: File) => {
     const editor = getEditor(wrapper)
     const event = {
         clipboardData: { items: [{ type: file.type, getAsFile: () => file }] },
-        preventDefault: vi.fn()
+        preventDefault: vi.fn<() => void>()
     } as unknown as ClipboardEvent
     const handled = editor.view.someProp('handlePaste', (handler) =>
         handler(editor.view, event, undefined as never)
@@ -53,7 +53,7 @@ const triggerDrop = (wrapper: VueWrapper, file: File) => {
         dataTransfer: { files: [file] },
         clientX: 0,
         clientY: 0,
-        preventDefault: vi.fn()
+        preventDefault: vi.fn<() => void>()
     } as unknown as DragEvent
     const handled = editor.view.someProp('handleDrop', (handler) =>
         handler(editor.view, event, undefined as never, false)

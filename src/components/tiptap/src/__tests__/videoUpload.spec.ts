@@ -52,7 +52,7 @@ describe('videoButton', () => {
     })
 
     it('配置 uploadVideo 后展示本地上传入口', async () => {
-        const { wrapper } = mountWithUploadVideo(vi.fn(async () => 'https://cdn.example.com/a.mp4'))
+        const { wrapper } = mountWithUploadVideo(vi.fn<UploadFn>(async () => 'https://cdn.example.com/a.mp4'))
         await flush()
         await wrapper.find('.toolbar-btn').trigger('click')
         await flush()
@@ -100,7 +100,7 @@ describe('videoUploadView', () => {
 
     it('超过体积上限的文件会被拒绝并提示', async () => {
         const errorSpy = vi.spyOn(message, 'error').mockImplementation(() => ({}) as never)
-        const { wrapper, state } = mountUploadView(vi.fn())
+        const { wrapper, state } = mountUploadView(vi.fn<UploadFn>())
 
         const huge = makeFile('big.mp4', 'video/mp4', MAX_VIDEO_SIZE + 1)
         expect(state.beforeUpload(huge)).toBe(false)
@@ -115,7 +115,7 @@ describe('videoUploadView', () => {
 
     it('不支持的格式会被拒绝并提示', async () => {
         const errorSpy = vi.spyOn(message, 'error').mockImplementation(() => ({}) as never)
-        const { wrapper, state } = mountUploadView(vi.fn())
+        const { wrapper, state } = mountUploadView(vi.fn<UploadFn>())
 
         expect(state.beforeUpload(makeFile('note.txt', 'text/plain', 10))).toBe(false)
         expect(errorSpy).toHaveBeenCalled()
@@ -128,7 +128,7 @@ describe('videoUploadView', () => {
         const errorSpy = vi.spyOn(message, 'error').mockImplementation(() => ({}) as never)
         const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
         const failure = new Error('network down')
-        const uploadVideo = vi.fn(async () => {
+        const uploadVideo = vi.fn<UploadFn>(async () => {
             throw failure
         })
         const { wrapper, state } = mountUploadView(uploadVideo)
