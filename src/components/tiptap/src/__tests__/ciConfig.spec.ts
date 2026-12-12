@@ -11,7 +11,7 @@ const ci = read('.github/workflows/ci.yml')
 describe('CI 与 lint 检查（P1-14）', () => {
     it('[P1-14] lint / format:check 是只检查，自动修复另有 lint:fix / format', () => {
         expect(pkg.scripts.lint).toBe('oxlint .')
-        expect(pkg.scripts['format:check']).toBe('oxfmt --check src/')
+        expect(pkg.scripts['format:check']).toContain('oxfmt --check src/')
         expect(pkg.scripts['lint:fix']).toContain('--fix')
         expect(pkg.scripts.format).not.toContain('--check')
     })

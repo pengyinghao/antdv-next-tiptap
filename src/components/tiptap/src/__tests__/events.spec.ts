@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
 import type { AEditorExpose } from '../tiptapProps'
@@ -79,13 +79,18 @@ describe('事件（P1-04）', () => {
     })
 
     it('[P1-04] destroy 在组件卸载时触发', async () => {
-        const wrapper = mount(AEditor, { props: { modelValue: '<p>hello</p>' } })
+        // VTU 2.6 在 unmount 后会清空 wrapper.emitted()，这里用监听函数断言
+        const destroySpy = vi.fn<() => void>()
+        const wrapper = mount(AEditor, {
+            props: { modelValue: '<p>hello</p>' },
+            attrs: { onDestroy: destroySpy }
+        })
         await flush()
         const editor = getEditor(wrapper)
 
         wrapper.unmount()
 
-        expect(wrapper.emitted('destroy')).toHaveLength(1)
-        expect(wrapper.emitted('destroy')![0]![0]).toBe(editor)
+        expect(destroySpy).toHaveBeenCalledTimes(1)
+        expect((destroySpy.mock.calls[0] as unknown[])[0]).toBe(editor)
     })
 })
