@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { EditorOptions, JSONContent } from '@tiptap/core'
+import type { EditorOptions, FocusPosition, JSONContent } from '@tiptap/core'
 import type { EditorView } from '@tiptap/pm/view'
 
 import { CharacterCount } from '@tiptap/extensions/character-count'
@@ -11,7 +11,7 @@ import type { LocaleMessages } from '@/locales'
 import { useHighlighter } from '@/composables/useHighlight'
 import { enUS, localeKey, zhCN } from '@/locales'
 
-import type { EditorProps } from './tiptapProps'
+import type { AEditorExpose, EditorProps } from './tiptapProps'
 
 import TableToolbar from './commands/tableToolbar.vue'
 import TextBubbleMenu from './commands/textBubbleMenu.vue'
@@ -224,6 +224,32 @@ watch(
         editor.value?.setEditable(value)
     }
 )
+
+/* ------------------------------ 对外 API ------------------------------ */
+
+const getHTML = () => editor.value?.getHTML() ?? ''
+const getJSON = () => editor.value?.getJSON() ?? null
+const getText = () => editor.value?.getText() ?? ''
+const isEmpty = () => editor.value?.isEmpty ?? true
+const focus = (position?: FocusPosition) => {
+    editor.value?.commands.focus(position)
+}
+const clearContent = (emitUpdate = true) => {
+    editor.value?.commands.clearContent(emitUpdate)
+}
+
+// 用 getter 暴露 editor：编辑器因 props 变化重建后，template ref 上仍能拿到最新实例
+defineExpose<AEditorExpose>({
+    get editor() {
+        return editor.value
+    },
+    getHTML,
+    getJSON,
+    getText,
+    isEmpty,
+    focus,
+    clearContent
+})
 </script>
 
 <template>

@@ -1,3 +1,6 @@
+import type { FocusPosition, JSONContent } from '@tiptap/core'
+import type { Editor } from '@tiptap/vue-3'
+
 import type { LocaleMessages } from '@/locales'
 
 export type PluginName =
@@ -34,6 +37,37 @@ export type OutputFormat = 'html' | 'json'
 
 /** 上传函数签名，onProgress 回调传入 0-100 的进度百分比 */
 export type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<string>
+
+/**
+ * 组件实例（template ref）上可用的方法与属性。
+ *
+ * @example
+ * ```vue
+ * <AEditor ref="editorRef" v-model="content" />
+ * <script setup lang="ts">
+ * import type { AEditorExpose } from 'antdv-next-tiptap'
+ * const editorRef = ref<AEditorExpose>()
+ * editorRef.value?.clearContent()
+ * const empty = editorRef.value?.isEmpty()
+ * </script>
+ * ```
+ */
+export interface AEditorExpose {
+    /** Tiptap Editor 实例，挂载完成前为 undefined */
+    readonly editor: Editor | undefined
+    /** 当前内容（HTML） */
+    getHTML: () => string
+    /** 当前内容（Tiptap JSON doc），未挂载时为 null */
+    getJSON: () => JSONContent | null
+    /** 当前内容（纯文本） */
+    getText: () => string
+    /** 内容是否为空 */
+    isEmpty: () => boolean
+    /** 聚焦编辑器，可传入位置；默认聚焦到当前选区 */
+    focus: (position?: FocusPosition) => void
+    /** 清空内容，默认会触发一次 update（同步 v-model） */
+    clearContent: (emitUpdate?: boolean) => void
+}
 
 export interface EditorProps {
     /** 内容区域高度 */

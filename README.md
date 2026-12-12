@@ -172,6 +172,43 @@ type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<s
 </AEditor>
 ```
 
+### 实例方法
+
+通过 `ref` 可以拿到组件实例、取值做表单校验，或者直接使用 Tiptap 的 Editor 实例：
+
+| 名称           | 类型                                  | 说明                                          |
+| -------------- | ------------------------------------- | --------------------------------------------- |
+| `editor`       | `Editor \| undefined`                 | Tiptap Editor 实例，挂载完成前为 `undefined`  |
+| `getHTML`      | `() => string`                        | 当前内容（HTML）                              |
+| `getJSON`      | `() => JSONContent \| null`           | 当前内容（Tiptap JSON doc）                   |
+| `getText`      | `() => string`                        | 当前内容（纯文本）                            |
+| `isEmpty`      | `() => boolean`                       | 内容是否为空                                  |
+| `focus`        | `(position?: FocusPosition) => void`  | 聚焦编辑器，可传入位置                       |
+| `clearContent` | `(emitUpdate?: boolean) => void`      | 清空内容，默认触发一次 update（同步 v-model） |
+
+```vue
+<template>
+  <AEditor ref="editorRef" v-model="content" />
+  <a-button :disabled="isEmpty" @click="handleSubmit">提交</a-button>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { AEditor, type AEditorExpose } from 'antdv-next-tiptap'
+
+const content = ref('')
+const editorRef = ref<AEditorExpose>()
+const isEmpty = computed(() => editorRef.value?.isEmpty() ?? true)
+
+const handleSubmit = async () => {
+  await api.save(editorRef.value?.getJSON())
+  editorRef.value?.clearContent()
+}
+</script>
+```
+
+`AEditorExpose`、`UploadFn` 等类型均从包入口导出。
+
 ## 插件配置
 
 默认会启用全部内置插件。可以通过 `disabledPlugins` 禁用不需要的功能：
