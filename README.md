@@ -253,6 +253,7 @@ const handleSubmit = async () => {
 
 > 链接的颜色与下划线由内置样式表控制（`a { color: var(--ant-color-primary) }`），
 > 不依赖 `underline` / `color` 扩展。禁用这两个插件后插入链接不会报错，也不会自动改写文字样式。
+> 编辑器内 **Ctrl/Cmd + 单击** 链接会用新标签页打开（`noopener,noreferrer`），普通单击仍然只是放光标 / 选词。
 
 可用插件名：
 

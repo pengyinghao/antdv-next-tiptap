@@ -80,13 +80,7 @@ const handleCancel = () => {
             <LinkIcon></LinkIcon>
         </ToolbarButtonView>
     </a-tooltip>
-    <a-modal
-        v-model:open="visible"
-        :title="t('insertLink')"
-        width="420px"
-        :closable="false"
-        @cancel="handleCancel"
-    >
+    <a-modal v-model:open="visible" :title="t('insertLink')" width="420px" @cancel="handleCancel">
         <a-form ref="formRef" :model="formData" :rules="rules" layout="vertical" class="link-form">
             <a-form-item :label="t('linkUrl')" name="href">
                 <a-input
