@@ -1,546 +1,207 @@
-import type { Editor } from '@tiptap/vue-3'
+import { Extension, type Editor } from '@tiptap/core'
 
 import PrintLineIcon from '@/assets/icons/ri--printer-line.svg'
 
 import type { EditorPlugin } from './types'
 
-const escapeHtml = (value: string) =>
-    value.replace(/[&<>"']/g, (char) => {
-        const entities: Record<string, string> = {
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#39;'
-        }
-        return entities[char] ?? char
-    })
+/**
+ * 打印实现（稳定版）：
+ * - 不再用 document.write、不再抓取全站 <style>/<link>、不再固定 500/800ms 等待
+ * - 把内容克隆到一个只属于打印的容器里，用 @media print 把页面其它节点隐藏，
+ *   直接复用宿主已经加载的样式（输出效果和编辑器里看到的一致）
+ * - 打印结束（afterprint）后清理容器与样式节点
+ */
 
-const getStyleTags = () =>
-    Array.from(
-        document.querySelectorAll<HTMLStyleElement | HTMLLinkElement>(
-            'style, link[rel="stylesheet"]'
-        )
-    )
-        .map((node) => node.outerHTML)
-        .join('\n')
+const PRINT_ROOT_CLASS = 'antdv-tiptap-print-root'
+const PRINT_STYLE_ID = 'antdv-tiptap-print-style'
 
-const setStyle = (element: Element, style: Partial<CSSStyleDeclaration>) => {
-    if (element instanceof HTMLElement) {
-        Object.assign(element.style, style)
+const PRINT_CSS = `
+@media screen {
+    .${PRINT_ROOT_CLASS} {
+        display: none !important;
     }
 }
+@media print {
+    body > *:not(.${PRINT_ROOT_CLASS}) {
+        display: none !important;
+    }
+    html,
+    body {
+        height: auto !important;
+        overflow: visible !important;
+        background: #fff !important;
+    }
+    .${PRINT_ROOT_CLASS} {
+        display: block !important;
+        width: auto !important;
+        max-width: none !important;
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+    .${PRINT_ROOT_CLASS} .antdv-tiptap-content {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+    .${PRINT_ROOT_CLASS} .tiptap {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+    }
+    .${PRINT_ROOT_CLASS} .tiptap img[data-display='left'] {
+        float: left !important;
+        margin: 4px 8px 4px 0 !important;
+    }
+    .${PRINT_ROOT_CLASS} .tiptap img[data-display='right'] {
+        float: right !important;
+        margin: 4px 0 4px 8px !important;
+    }
+    .${PRINT_ROOT_CLASS} .tiptap h1,
+    .${PRINT_ROOT_CLASS} .tiptap h2,
+    .${PRINT_ROOT_CLASS} .tiptap h3,
+    .${PRINT_ROOT_CLASS} .tiptap h4,
+    .${PRINT_ROOT_CLASS} .tiptap h5,
+    .${PRINT_ROOT_CLASS} .tiptap img,
+    .${PRINT_ROOT_CLASS} .tiptap table,
+    .${PRINT_ROOT_CLASS} .tiptap blockquote,
+    .${PRINT_ROOT_CLASS} .tiptap pre {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+    .${PRINT_ROOT_CLASS} .tiptap,
+    .${PRINT_ROOT_CLASS} .tiptap * {
+        color: #000 !important;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+    .${PRINT_ROOT_CLASS} .tiptap a {
+        color: #000 !important;
+        text-decoration: underline;
+    }
+    @page {
+        margin: 16mm;
+    }
+}
+`
 
-const normalizeImageViews = (root: ParentNode) => {
-    root.querySelectorAll('.image-toolbar, .column-resize-handle').forEach((node) => node.remove())
+let printRoot: HTMLElement | null = null
+let printStyle: HTMLStyleElement | null = null
+let cleanupHandler: (() => void) | null = null
 
-    root.querySelectorAll('.image-view').forEach((node) => {
-        setStyle(node, {
-            lineHeight: '0',
-            maxWidth: '100%'
-        })
-
-        if (node.classList.contains('image-view--block')) {
-            setStyle(node, {
-                display: 'block',
-                cssFloat: 'none',
-                margin: '8px 0',
-                textAlign: 'center'
-            })
-            return
-        }
-
-        if (node.classList.contains('image-view--left')) {
-            setStyle(node, {
-                display: 'inline-block',
-                cssFloat: 'left',
-                margin: '4px 8px 4px 0'
-            })
-            return
-        }
-
-        if (node.classList.contains('image-view--right')) {
-            setStyle(node, {
-                display: 'inline-block',
-                cssFloat: 'right',
-                margin: '4px 0 4px 8px'
-            })
-            return
-        }
-
-        setStyle(node, {
-            display: 'inline-block',
-            cssFloat: 'none',
-            margin: '4px 0',
-            verticalAlign: 'bottom'
-        })
-    })
-
-    root.querySelectorAll('.image-view__body').forEach((node) => {
-        setStyle(node, {
-            cursor: 'default',
-            display: 'inline-block',
-            lineHeight: '0',
-            maxWidth: '100%'
-        })
-    })
-
-    root.querySelectorAll('.image-view img').forEach((node) => {
-        setStyle(node, {
-            boxSizing: 'border-box',
-            display: 'inline-block',
-            cssFloat: 'none',
-            margin: '0',
-            maxWidth: '100%',
-            verticalAlign: 'bottom'
-        })
-    })
-
-    root.querySelectorAll('img[data-display]').forEach((node) => {
-        if (!(node instanceof HTMLImageElement)) return
-
-        const display = node.dataset.display
-        setStyle(node, {
-            boxSizing: 'border-box',
-            maxWidth: '100%'
-        })
-
-        if (display === 'block') {
-            setStyle(node, {
-                display: 'block',
-                cssFloat: 'none',
-                margin: '8px auto'
-            })
-            return
-        }
-
-        if (display === 'left') {
-            setStyle(node, {
-                display: 'inline-block',
-                cssFloat: 'left',
-                margin: '4px 8px 4px 0'
-            })
-            return
-        }
-
-        if (display === 'right') {
-            setStyle(node, {
-                display: 'inline-block',
-                cssFloat: 'right',
-                margin: '4px 0 4px 8px'
-            })
-            return
-        }
-
-        setStyle(node, {
-            display: 'inline-block',
-            cssFloat: 'none',
-            margin: '4px 0',
-            verticalAlign: 'bottom'
-        })
-    })
+/** 清理打印用的临时 DOM 与监听（重复调用安全） */
+export const cleanupPrint = () => {
+    if (cleanupHandler) {
+        window.removeEventListener('afterprint', cleanupHandler)
+        cleanupHandler = null
+    }
+    printRoot?.remove()
+    printStyle?.remove()
+    printRoot = null
+    printStyle = null
 }
 
-const normalizeEmptyParagraphs = (root: ParentNode) => {
-    root.querySelectorAll('p').forEach((node) => {
-        if (node.textContent?.trim() || node.querySelector('img, video, iframe, br')) return
+const buildPrintableContent = (html: string) => {
+    const content = document.createElement('div')
+    content.className = 'antdv-tiptap-content'
 
-        node.appendChild(document.createElement('br'))
-    })
-}
+    const body = document.createElement('div')
+    body.className = 'tiptap'
+    body.innerHTML = html
 
-const getPrintableHtml = (html: string) => {
-    const container = document.createElement('div')
-    container.className = 'tiptap'
-    container.innerHTML = html
-
-    container.querySelectorAll('[contenteditable]').forEach((node) => {
+    // 打印不需要编辑器交互痕迹
+    body.querySelectorAll('[contenteditable]').forEach((node) =>
         node.removeAttribute('contenteditable')
-    })
-    container.querySelectorAll('.ProseMirror-selectednode, .selectedCell').forEach((node) => {
+    )
+    body.querySelectorAll('.ProseMirror-selectednode, .selectedCell').forEach((node) => {
         node.classList.remove('ProseMirror-selectednode', 'selectedCell')
     })
-    container.querySelectorAll('.column-resize-handle').forEach((node) => node.remove())
-    normalizeEmptyParagraphs(container)
-    normalizeImageViews(container)
-
-    return `
-<div class="editor editor-print">
-    <div class="editor-content">
-        ${container.outerHTML}
-    </div>
-</div>`
-}
-
-const waitForPrintReady = (doc: Document) => {
-    const links = Array.from(doc.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')).map(
-        (link) =>
-            new Promise<void>((resolve) => {
-                try {
-                    if (link.sheet) {
-                        resolve()
-                        return
-                    }
-                } catch {
-                    resolve()
-                    return
-                }
-                link.onload = () => resolve()
-                link.onerror = () => resolve()
-            })
+    body.querySelectorAll('.column-resize-handle, .image-toolbar, .video-toolbar').forEach((node) =>
+        node.remove()
     )
 
-    const images = Array.from(doc.images).map((image) => {
-        if (image.complete) return Promise.resolve()
-
-        return new Promise<void>((resolve) => {
-            image.onload = () => resolve()
-            image.onerror = () => resolve()
-        })
-    })
-
-    const fonts = doc.fonts?.ready.catch(() => undefined) ?? Promise.resolve()
-
-    return Promise.race([
-        Promise.all([...links, ...images, fonts]),
-        new Promise((resolve) => window.setTimeout(resolve, 800))
-    ])
+    content.appendChild(body)
+    return content
 }
 
-function printHtml(html: string) {
-    document.getElementById('el-tiptap-iframe')?.remove()
-
-    const iframe: HTMLIFrameElement = document.createElement('iframe')
-    iframe.id = 'el-tiptap-iframe'
-    iframe.setAttribute(
-        'style',
-        'position: fixed; width: 1px; height: 1px; right: 0; bottom: 0; border: 0; opacity: 0; pointer-events: none;'
+const waitForImages = async (root: HTMLElement) => {
+    const images = Array.from(root.querySelectorAll('img')).filter((image) => !image.complete)
+    await Promise.all(
+        images.map(
+            (image) =>
+                new Promise<void>((resolve) => {
+                    image.addEventListener('load', () => resolve(), { once: true })
+                    image.addEventListener('error', () => resolve(), { once: true })
+                })
+        )
     )
-    document.body.appendChild(iframe)
-
-    const frameWindow = iframe.contentWindow
-    const doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document)
-    if (!frameWindow || !doc) {
-        iframe.remove()
-        return
-    }
-
-    let printed = false
-    let removed = false
-    const removeIframe = () => {
-        if (removed) return
-        removed = true
-        window.setTimeout(() => iframe.remove(), 300)
-    }
-
-    const print = async () => {
-        if (printed) return
-        printed = true
-        await waitForPrintReady(doc)
-
-        try {
-            frameWindow.focus()
-            frameWindow.print()
-        } finally {
-            window.setTimeout(removeIframe, 1000)
-        }
-    }
-
-    frameWindow.addEventListener('afterprint', removeIframe, { once: true })
-    iframe.onload = () => {
-        void print()
-    }
-
-    const content = `<!doctype html>
-<html class="${escapeHtml(document.documentElement.className)}">
-<head>
-    <meta charset="utf-8">
-    <base href="${escapeHtml(document.baseURI)}">
-    ${getStyleTags()}
-    <style>
-        html,
-        body {
-            background: #fff !important;
-            margin: 0;
-            min-height: 100%;
-        }
-
-        body {
-            box-sizing: border-box;
-            color: #000;
-            padding: 24px;
-        }
-
-        .editor-print {
-            background: transparent !important;
-            border: 0 !important;
-            border-radius: 0 !important;
-            margin: 0 auto;
-            max-width: 794px;
-            width: 100%;
-        }
-
-        .editor-print .editor-content {
-            height: auto !important;
-            padding: 0 !important;
-        }
-
-        .editor-print .tiptap {
-            height: auto !important;
-            overflow: visible !important;
-            padding: 0 !important;
-        }
-
-        .editor-print,
-        .editor-print * {
-            color-adjust: exact;
-            print-color-adjust: exact;
-            -webkit-print-color-adjust: exact;
-        }
-
-        .editor-print .tiptap p {
-            line-height: 1.5715;
-            margin: 0;
-            min-height: 1.5715em;
-            outline: none;
-        }
-
-        .editor-print .tiptap h1,
-        .editor-print .tiptap h2,
-        .editor-print .tiptap h3,
-        .editor-print .tiptap h4,
-        .editor-print .tiptap h5 {
-            font-weight: bold;
-            margin-top: 20px;
-            margin-bottom: 20px;
-        }
-
-        .editor-print .tiptap h1:first-child,
-        .editor-print .tiptap h2:first-child,
-        .editor-print .tiptap h3:first-child,
-        .editor-print .tiptap h4:first-child,
-        .editor-print .tiptap h5:first-child {
-            margin-top: 0;
-        }
-
-        .editor-print .tiptap h1:last-child,
-        .editor-print .tiptap h2:last-child,
-        .editor-print .tiptap h3:last-child,
-        .editor-print .tiptap h4:last-child,
-        .editor-print .tiptap h5:last-child {
-            margin-bottom: 0;
-        }
-
-        .editor-print .tiptap h1 {
-            font-size: 2em;
-        }
-
-        .editor-print .tiptap h2 {
-            font-size: 1.5em;
-        }
-
-        .editor-print .tiptap h3 {
-            font-size: 1.25em;
-        }
-
-        .editor-print .tiptap h4 {
-            font-size: 1em;
-        }
-
-        .editor-print .tiptap h5 {
-            font-size: 0.875em;
-        }
-
-        .editor-print .tiptap ul,
-        .editor-print .tiptap ol {
-            list-style-type: none;
-            margin: 0;
-            margin-left: 24px;
-            padding: 5px 0;
-        }
-
-        .editor-print .tiptap li > p {
-            margin: 0;
-        }
-
-        .editor-print .tiptap li > p:first-child::before {
-            content: counter(tiptap-counter) ".";
-            display: inline-block;
-            left: -5px;
-            line-height: 1;
-            margin-left: -24px;
-            position: relative;
-            text-align: right;
-            top: 0;
-            width: 24px;
-        }
-
-        .editor-print .tiptap ul li > p:first-child::before {
-            content: "\\2022";
-            text-align: center;
-        }
-
-        .editor-print .tiptap ol {
-            counter-reset: tiptap-counter;
-        }
-
-        .editor-print .tiptap ol li > p:first-child::before {
-            counter-increment: tiptap-counter;
-        }
-
-        .editor-print .tiptap ul[data-type="taskList"] {
-            list-style: none;
-            margin-left: 5px;
-            padding-left: 0;
-        }
-
-        .editor-print .tiptap ul[data-type="taskList"] li[data-type="taskItem"] {
-            align-items: flex-start;
-            display: flex;
-            flex-direction: row;
-            width: 100%;
-        }
-
-        .editor-print .tiptap a {
-            color: var(--ant-color-primary);
-            cursor: pointer;
-        }
-
-        .editor-print .tiptap blockquote {
-            border-left: 3px solid var(--ant-color-border-secondary);
-            box-sizing: border-box;
-            color: var(--ant-color-text-secondary);
-            margin: 8px 0;
-            padding-left: 12px;
-        }
-
-        .editor-print .tiptap hr {
-            background: var(--ant-color-border-secondary);
-            border: none;
-            height: 1px;
-            margin: 12px 0;
-        }
-
-        .editor-print .tiptap img {
-            display: inline-block;
-            float: none;
-            margin: 12px 0;
-            max-width: 100%;
-        }
-
-        .editor-print img,
-        .editor-print video {
-            max-width: 100%;
-        }
-
-        .editor-print .image-view {
-            line-height: 0 !important;
-            max-width: 100% !important;
-        }
-
-        .editor-print .image-view--inline {
-            display: inline-block !important;
-            float: none !important;
-            margin: 4px 0 !important;
-            vertical-align: bottom !important;
-        }
-
-        .editor-print .image-view--block {
-            display: block !important;
-            float: none !important;
-            margin: 8px 0 !important;
-            text-align: center !important;
-        }
-
-        .editor-print .image-view--left {
-            display: inline-block !important;
-            float: left !important;
-            margin: 4px 8px 4px 0 !important;
-        }
-
-        .editor-print .image-view--right {
-            display: inline-block !important;
-            float: right !important;
-            margin: 4px 0 4px 8px !important;
-        }
-
-        .editor-print .image-view__body {
-            cursor: default !important;
-            display: inline-block !important;
-            line-height: 0 !important;
-            max-width: 100% !important;
-        }
-
-        .editor-print .image-view img {
-            box-sizing: border-box !important;
-            display: inline-block !important;
-            float: none !important;
-            margin: 0 !important;
-            max-width: 100% !important;
-            vertical-align: bottom !important;
-        }
-
-        .editor-print img[data-display="inline"] {
-            display: inline-block !important;
-            float: none !important;
-            margin: 4px 0 !important;
-            vertical-align: bottom !important;
-        }
-
-        .editor-print img[data-display="block"] {
-            display: block !important;
-            float: none !important;
-            margin: 8px auto !important;
-        }
-
-        .editor-print img[data-display="left"] {
-            display: inline-block !important;
-            float: left !important;
-            margin: 4px 8px 4px 0 !important;
-        }
-
-        .editor-print img[data-display="right"] {
-            display: inline-block !important;
-            float: right !important;
-            margin: 4px 0 4px 8px !important;
-        }
-
-        @page {
-            margin: 16mm;
-        }
-
-        @media print {
-            body {
-                padding: 0;
-            }
-
-            .editor-print {
-                max-width: none;
-            }
-        }
-    </style>
-</head>
-<body class="${escapeHtml(document.body.className)}">
-    ${getPrintableHtml(html)}
-</body>
-</html>`
-
-    doc.open()
-    doc.write(content)
-    doc.close()
-    window.setTimeout(() => void print(), 500)
+    await document.fonts?.ready.catch(() => undefined)
 }
+
+/**
+ * 用「隐藏打印容器 + @media print」的方式打印编辑器内容。
+ * 多次调用会先清理上一次的临时节点。
+ */
+export const printEditor = async (editor: Editor) => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return
+
+    cleanupPrint()
+
+    const root = document.createElement('div')
+    root.className = `antdv-tiptap ${PRINT_ROOT_CLASS}`
+    if (editor.isEditable) root.dataset.editable = 'true'
+    root.appendChild(buildPrintableContent(editor.getHTML()))
+    document.body.appendChild(root)
+
+    const style = document.createElement('style')
+    style.id = PRINT_STYLE_ID
+    style.textContent = PRINT_CSS
+    document.head.appendChild(style)
+
+    printRoot = root
+    printStyle = style
+
+    cleanupHandler = () => cleanupPrint()
+    window.addEventListener('afterprint', cleanupHandler, { once: true })
+
+    // 等图片与字体就绪（不设固定延时；已有缓存的图片会立即 resolve）
+    await waitForImages(root)
+    window.print()
+}
+
+declare module '@tiptap/core' {
+    interface Commands<ReturnType> {
+        print: {
+            /** 打印当前编辑器内容 */
+            print: () => ReturnType
+        }
+    }
+}
+
+const PrintCommand = Extension.create({
+    name: 'print',
+    addCommands() {
+        return {
+            print: () => () => {
+                void printEditor(this.editor)
+                return true
+            }
+        }
+    }
+})
 
 export const printPlugin: EditorPlugin = {
     name: 'print',
-    extensions: [],
+    extensions: [PrintCommand],
     toolbar: [
         { divider: true },
         {
             icon: PrintLineIcon,
             title: 'print',
             action: (editor: Editor) => {
-                printHtml(editor.getHTML())
+                editor.commands.print()
             }
         }
     ]

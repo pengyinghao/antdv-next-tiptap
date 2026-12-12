@@ -287,7 +287,7 @@ const handleSubmit = async () => {
 | `fontFamily`     | 字体                 |
 | `fontSize`       | 字号                 |
 | `searchAndReplace` | 查找替换（`Ctrl/Cmd+F` 打开面板，支持上一个/下一个/替换/全部替换） |
-| `print`          | 打印                 |
+| `print`          | 打印（复用宿主样式 + `@media print`，打印结束后自动清理临时节点） |
 | `fullscreen`     | 全屏模式             |
 
 ## 主题与样式定制

@@ -48,6 +48,8 @@
 - 运行时修改 `wordCount` / `toolbar` 时被 Vue Boolean 强制转换，导致字数统计常驻、工具栏消失
 - 每个编辑器实例各插一个 highlight `<link>` 且不清理（改为单例 + 引用计数）
 - 粘贴/拖拽插图丢失进度、失败无提示且吞异常
+- 打印实现重写：去掉 `document.write`、全站样式抓取、固定 500/800ms 延时与固定 iframe id，
+  改为「隐藏打印容器 + `@media print`」并在 `afterprint` 后清理
 
 ## 1.0.5
 
