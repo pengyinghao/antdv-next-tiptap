@@ -35,6 +35,8 @@ export default defineConfig({
         devSourcemap: true
     },
     build: {
+        // demo 与库产物分目录，避免 pnpm build 把 build:lib 的 dist 覆盖掉
+        outDir: 'dist-demo',
         minify: 'oxc',
         rollupOptions: {
             checks: {
