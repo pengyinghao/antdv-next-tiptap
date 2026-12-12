@@ -57,25 +57,10 @@ const activate = (event?: Event) => {
 </template>
 
 <style lang="scss" scoped>
+@use './toolbarButton' as *;
+
 .toolbar-btn {
-    @apply cursor-pointer w-40px h-40px flex-center rounded-6px transition-base flex-shrink-0;
-    @apply text-text hover:bg-ant-primary-bg hover:text-primary;
-    @apply bg-transparent p-0 border-none;
-
-    &.active {
-        @apply bg-ant-primary-bg text-primary-text;
-    }
-
-    &.disabled {
-        @apply cursor-not-allowed opacity-40;
-    }
-
-    &.danger {
-        @apply hover:bg-ant-error-bg hover:text-error;
-    }
-
-    &:focus-visible {
-        @apply outline-2 outline-primary outline-offset-2;
-    }
+    @include toolbar-button-square;
+    @include toolbar-button-states;
 }
 </style>

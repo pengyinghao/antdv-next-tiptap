@@ -108,13 +108,6 @@ const handleCancel = () => {
 </template>
 
 <style lang="scss" scoped>
-.toolbar-btn {
-    @apply cursor-pointer w-40px h-40px flex-center rounded-6px transition-base flex-shrink-0;
-    @apply hover:bg-ant-primary-bg hover:c-ant-primary;
-
-    &.active {
-        @apply bg-ant-primary-bg text-primary-text;
-    }
 }
 
 .link-form {

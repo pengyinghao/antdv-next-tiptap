@@ -29,7 +29,12 @@ describe('移动端可用性（P1-12）', () => {
     })
 
     it('[P1-12] 工具栏按钮热区 ≥ 40px，且没有遗留 32px 热区', () => {
+        // C-01 之后热区样式集中在 toolbarButton.scss 的共享 mixin 里
+        const shared = readSource('toolbarButton.scss')
+        expect(shared).toContain('w-40px h-40px')
+
         const files = [
+            'toolbarButton.vue',
             'toolbarItem.vue',
             'commands/linkButton.vue',
             'commands/colorButton.vue',
@@ -45,13 +50,9 @@ describe('移动端可用性（P1-12）', () => {
 
         for (const file of files) {
             const source = readSource(file)
-            expect({ file, hasHitArea: source.includes('w-40px h-40px') }).toEqual({
+            expect({ file, legacy: source.includes('w-32px h-32px') }).toEqual({
                 file,
-                hasHitArea: true
-            })
-            expect({ file, legacyHitArea: source.includes('w-32px h-32px') }).toEqual({
-                file,
-                legacyHitArea: false
+                legacy: false
             })
         }
     })

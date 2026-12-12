@@ -60,9 +60,4 @@ const handleConfirm = (data: VideoFormData) => {
     <VideoModal v-model:open="modalOpen" :title="t('insertVideo')" @confirm="handleConfirm" />
 </template>
 
-<style lang="scss" scoped>
-.toolbar-btn {
-    @apply cursor-pointer w-40px h-40px flex-center rounded-6px transition-base flex-shrink-0;
-    @apply hover:bg-ant-primary-bg hover:c-ant-primary;
-}
-</style>
+<style lang="scss" scoped></style>

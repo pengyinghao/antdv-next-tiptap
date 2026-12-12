@@ -57,10 +57,11 @@ const toggle = (level: 1 | 2 | 3) => {
 </template>
 
 <style lang="scss" scoped>
-.toolbar-btn {
-    @apply ml-8px cursor-pointer h-32px px-6px flex-center rounded-6px transition-base flex-shrink-0 gap-2px;
-    @apply text-text hover:bg-ant-primary-bg hover:text-primary;
+@use '../toolbarButton' as *;
 
+.toolbar-btn {
+    @include toolbar-button-surface;
+    @apply ml-8px h-32px px-6px gap-2px;
     &.active {
         @apply bg-ant-primary-bg text-primary;
     }

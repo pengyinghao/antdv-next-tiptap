@@ -1,0 +1,31 @@
+// 工具栏按钮的共享外观：ToolbarButton 组件与 select 类按钮（heading / list）都复用它，
+// 避免同一套 cursor / hover / active / focus 样式在十几个文件里各写一遍。
+
+@mixin toolbar-button-surface {
+    @apply cursor-pointer flex-center rounded-6px transition-base flex-shrink-0;
+    @apply text-text hover:bg-ant-primary-bg hover:text-primary;
+    @apply bg-transparent p-0 border-none;
+}
+
+@mixin toolbar-button-square {
+    @include toolbar-button-surface;
+    @apply w-40px h-40px;
+}
+
+@mixin toolbar-button-states {
+    &.active {
+        @apply bg-ant-primary-bg text-primary-text;
+    }
+
+    &.disabled {
+        @apply cursor-not-allowed opacity-40;
+    }
+
+    &.danger {
+        @apply hover:bg-ant-error-bg hover:text-error;
+    }
+
+    &:focus-visible {
+        @apply outline-2 outline-primary outline-offset-2;
+    }
+}

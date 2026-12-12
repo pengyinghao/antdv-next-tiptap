@@ -67,9 +67,4 @@ const handleConfirm = (data: ImageFormData) => {
     <ImageModal v-model:open="modalOpen" :title="t('insertImage')" @confirm="handleConfirm" />
 </template>
 
-<style lang="scss" scoped>
-.toolbar-btn {
-    @apply cursor-pointer w-40px h-40px flex-center rounded-6px transition-base flex-shrink-0;
-    @apply hover:bg-ant-primary-bg hover:c-primary;
-}
-</style>
+<style lang="scss" scoped></style>

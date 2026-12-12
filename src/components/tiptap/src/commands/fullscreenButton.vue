@@ -47,9 +47,4 @@ onUnmounted(() => document.removeEventListener('fullscreenchange', onFullscreenC
     </a-tooltip>
 </template>
 
-<style lang="scss" scoped>
-.toolbar-btn {
-    @apply cursor-pointer w-40px h-40px flex-center rounded-6px transition-base flex-shrink-0;
-    @apply text-text hover:bg-ant-primary-bg hover:text-primary;
-}
-</style>
+<style lang="scss" scoped></style>

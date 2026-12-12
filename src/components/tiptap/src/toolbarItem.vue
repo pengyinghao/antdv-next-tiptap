@@ -55,13 +55,6 @@ const resolvedTitle = computed(() => {
 </template>
 
 <style lang="scss" scoped>
-.toolbar-btn {
-    @apply cursor-pointer w-40px h-40px flex-center rounded-6px transition-base flex-shrink-0;
-    @apply text-text hover:bg-ant-primary-bg hover:text-primary;
-
-    &.active {
-        @apply bg-ant-primary-bg text-primary-text;
-    }
 
     &.disabled {
         @apply opacity-30 cursor-not-allowed pointer-events-none;
