@@ -4,6 +4,8 @@ import type { Editor } from '@tiptap/vue-3'
 import { isTextSelection } from '@tiptap/core'
 import { BubbleMenu } from '@tiptap/vue-3/menus'
 
+type BubbleMenuShouldShow = NonNullable<InstanceType<typeof BubbleMenu>['$props']['shouldShow']>
+
 import BoldIcon from '@/assets/icons/ri--bold.svg'
 import FontColorIcon from '@/assets/icons/ri--font-color.svg'
 import ItalicIcon from '@/assets/icons/ri--italic.svg'
@@ -71,7 +73,7 @@ const applyHighlight = (color: string) =>
         ? props.editor.chain().focus().setHighlight({ color }).run()
         : props.editor.chain().focus().unsetHighlight().run()
 
-const shouldShow = ({ state, view }: { state: any; view: any }) => {
+const shouldShow: BubbleMenuShouldShow = ({ state, view }) => {
     const { selection } = state
     if (!view.hasFocus() || selection.empty) return false
     if (!isTextSelection(selection)) return false

@@ -2,6 +2,8 @@
 import type { Editor } from '@tiptap/vue-3'
 
 import { BubbleMenu } from '@tiptap/vue-3/menus'
+
+type BubbleMenuShouldShow = NonNullable<InstanceType<typeof BubbleMenu>['$props']['shouldShow']>
 import { onMounted, onUnmounted } from 'vue'
 
 import ArrowDownLineIcon from '@/assets/icons/ri--arrow-down-line.svg'
@@ -94,7 +96,7 @@ const onMousedown = (e: MouseEvent) => {
 onMounted(() => document.addEventListener('mousedown', onMousedown))
 onUnmounted(() => document.removeEventListener('mousedown', onMousedown))
 
-const shouldShow = ({ state }: { state: any }) => {
+const shouldShow: BubbleMenuShouldShow = ({ state }) => {
     if (!clickedInsideCell.value) return false
     const { $from } = state.selection
     for (let d = $from.depth; d > 0; d--) {
