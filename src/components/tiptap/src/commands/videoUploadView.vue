@@ -58,7 +58,8 @@ const beforeUpload = (file: File) => {
 const replaceWithVideo = (src: string) => {
     const pos = props.getPos()
     if (typeof pos !== 'number' || !props.editor) return
-    const videoType = props.editor.state.schema.nodes['video']
+    // 注意：节点名是 nativeVideo（见 extensions/videoNode.ts），不是 video
+    const videoType = props.editor.state.schema.nodes['nativeVideo']
     if (!videoType) return
     props.editor.view.dispatch(
         props.editor.state.tr.replaceWith(pos, pos + props.node.nodeSize, videoType.create({ src }))

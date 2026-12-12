@@ -31,6 +31,17 @@ const ImageUploadNode = Node.create({
     selectable: true,
     draggable: false,
 
+    // 粘贴/拖拽图片时用来找回待上传文件，仅存在于编辑器内存，不参与序列化
+    addAttributes() {
+        return {
+            pendingId: {
+                default: null,
+                parseHTML: () => null,
+                renderHTML: () => ({})
+            }
+        }
+    },
+
     // 解析 HTML 时的匹配规则
     parseHTML() {
         return [{ tag: 'div[data-image-upload]' }]

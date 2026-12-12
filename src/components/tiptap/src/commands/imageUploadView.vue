@@ -6,13 +6,16 @@
  * 上传完成后，该节点会被替换为真实的图片节点
  */
 import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
-import { inject, ref } from 'vue'
+import { message } from 'antdv-next'
+import { inject, onMounted, ref } from 'vue'
 
 import DeleteBinLine from '@/assets/icons/ri--delete-bin-line.svg'
 import ImageLineIcon from '@/assets/icons/ri--image-line.svg'
 import { useLocale } from '@/composables/useLocale'
 
 import { uploadImageKey } from '../injectionKeys'
+import { MAX_IMAGE_SIZE, toMB } from '../uploadLimits'
+import { takePendingUpload } from './pendingUploads'
 
 const props = defineProps(nodeViewProps)
 
@@ -23,8 +26,8 @@ const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp
 const ALLOWED_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp']
 
 /**
- * 图片格式校验
- * 在上传前检查文件类型和扩展名
+ * 图片格式 / 体积校验：未配置 uploadImage 时会转成 base64 内嵌，所以限制 10MB
+ * 校验失败直接给用户提示，返回 false
  */
 const beforeUpload = (file: File) => {
     const isImage = ALLOWED_IMAGE_TYPES.includes(file.type)
@@ -32,10 +35,29 @@ const beforeUpload = (file: File) => {
     const isExtAllowed = ALLOWED_IMAGE_EXTENSIONS.includes(ext)
 
     if (!isImage && !isExtAllowed) {
+        message.error(t('uploadTypeNotAllowed'))
+        return false
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+        message.error(`${t('uploadFileTooLarge')}（${toMB(MAX_IMAGE_SIZE)}）`)
         return false
     }
     return true
 }
+
+/** 读取为 base64；顺带把 FileReader 的进度透出给进度条 */
+const readAsDataURL = (file: File, onProgress?: (percent: number) => void) =>
+    new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result as string)
+        reader.onerror = () => reject(reader.error ?? new Error('FileReader failed'))
+        reader.onprogress = (event) => {
+            if (event.lengthComputable && event.total > 0) {
+                onProgress?.(Math.round((event.loaded / event.total) * 100))
+            }
+        }
+        reader.readAsDataURL(file)
+    })
 
 // 注入上传函数（Ref，运行时替换 prop 即时生效）
 const uploadImage = inject(uploadImageKey, undefined)
@@ -58,50 +80,57 @@ const replaceWithImage = (src: string) => {
     )
 }
 
+interface UploadHooks {
+    onProgress?: (percent: number) => void
+    onSuccess?: (src: string) => void
+    onError?: (error: unknown) => void
+}
+
 /**
- * 自定义上传处理函数
- * 供 a-upload-dragger 的 custom-request 使用
+ * 真正的上传流程：配置了 uploadImage 走自定义上传，否则转 base64。
+ * 失败时保留 console.error 并给用户 a-message 提示，不吞异常。
  */
-const handleCustomUpload = ({ file, onProgress, onSuccess, onError }: any) => {
-    const f = file as File
+const startUpload = async (file: File, hooks: UploadHooks = {}) => {
+    if (!beforeUpload(file)) return
+
     uploading.value = true
     progress.value = 0
+    const report = (pct: number) => {
+        progress.value = pct
+        hooks.onProgress?.(pct)
+    }
 
-    const finish = () => {
+    try {
+        const src = uploadImage?.value
+            ? await uploadImage.value(file, report)
+            : await readAsDataURL(file, report)
+        replaceWithImage(src)
+        hooks.onSuccess?.(src)
+    } catch (error) {
+        console.error('[antdv-next-tiptap] 图片上传失败', error)
+        message.error(t('imageUploadFailed'))
+        hooks.onError?.(error)
+    } finally {
         uploading.value = false
     }
-
-    // 如果配置了自定义上传函数则使用，否则使用 Base64
-    if (uploadImage?.value) {
-        uploadImage
-            .value(f, (pct) => {
-                progress.value = pct
-                onProgress({ percent: pct })
-            })
-            .then((src) => {
-                onSuccess(src)
-                replaceWithImage(src)
-            })
-            .catch((err) => {
-                onError(err)
-                finish()
-            })
-    } else {
-        // 使用 FileReader 读取为 Base64
-        const reader = new FileReader()
-        reader.onload = (ev) => {
-            const src = ev.target!.result as string
-            onSuccess(src)
-            replaceWithImage(src)
-            finish()
-        }
-        reader.onerror = () => {
-            onError(reader.error)
-            finish()
-        }
-        reader.readAsDataURL(f)
-    }
 }
+
+/** 供 a-upload-dragger 的 custom-request 使用 */
+const handleCustomUpload = (options: any) => {
+    void startUpload(options.file as File, {
+        onProgress: (pct) => options.onProgress?.({ percent: pct }),
+        onSuccess: (src) => options.onSuccess?.(src),
+        onError: (error) => options.onError?.(error)
+    })
+}
+
+// 粘贴 / 拖拽插入的占位节点带着 pendingId，挂载后自动开始上传
+onMounted(() => {
+    const pendingId = props.node.attrs.pendingId as string | null
+    if (!pendingId) return
+    const file = takePendingUpload(pendingId)
+    if (file) void startUpload(file)
+})
 </script>
 
 <template>
