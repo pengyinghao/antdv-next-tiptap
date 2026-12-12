@@ -36,4 +36,19 @@ describe('useHighlighter（P0-07）', () => {
 
         wrapper.unmount()
     })
+
+    it('[P1-10] 多个编辑器实例共享同一个 <link>，全部卸载后移除', async () => {
+        const first = mount(HighlighterHost)
+        const second = mount(HighlighterHost)
+        await Promise.resolve()
+
+        expect(document.head.querySelectorAll('link[href*="highlight.js"]')).toHaveLength(1)
+
+        first.unmount()
+        // 还有实例在，link 不能删
+        expect(document.head.querySelectorAll('link[href*="highlight.js"]')).toHaveLength(1)
+
+        second.unmount()
+        expect(document.head.querySelectorAll('link[href*="highlight.js"]')).toHaveLength(0)
+    })
 })
