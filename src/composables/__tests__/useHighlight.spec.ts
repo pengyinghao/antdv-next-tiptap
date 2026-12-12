@@ -14,13 +14,13 @@ const HighlighterHost = defineComponent({
 const getThemeLink = () =>
     document.head.querySelector<HTMLLinkElement>('link[rel="stylesheet"][href*="highlight.js"]')
 
-describe('useHighlighter', () => {
+describe('useHighlighter（P0-07）', () => {
     afterEach(() => {
         document.documentElement.classList.remove('dark')
         getThemeLink()?.remove()
     })
 
-    it('挂载后注入浅色样式，切换 dark 类后换成深色样式', async () => {
+    it('[P0-07] 挂载后注入浅色样式，切换 dark 类后换成深色样式', async () => {
         expect(getThemeLink()).toBeNull()
 
         const wrapper = mount(HighlighterHost)

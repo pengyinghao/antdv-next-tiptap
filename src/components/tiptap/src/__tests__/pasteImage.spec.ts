@@ -65,8 +65,8 @@ afterEach(() => {
     document.body.innerHTML = ''
 })
 
-describe('粘贴 / 拖拽插入图片', () => {
-    it('粘贴图片会先插入占位节点，上传成功后替换成真实图片（带进度回调）', async () => {
+describe('粘贴 / 拖拽插入图片（P0-06）', () => {
+    it('[P0-06] 粘贴图片会先插入占位节点，上传成功后替换成真实图片（带进度回调）', async () => {
         const uploadImage = vi.fn<UploadFn>(async (_file, onProgress) => {
             onProgress(30)
             onProgress(100)
@@ -92,7 +92,7 @@ describe('粘贴 / 拖拽插入图片', () => {
         wrapper.unmount()
     })
 
-    it('上传失败时提示用户、保留占位节点并且不吞异常', async () => {
+    it('[P0-06] 上传失败时提示用户、保留占位节点并且不吞异常', async () => {
         const errorSpy = vi.spyOn(message, 'error').mockImplementation(() => ({}) as never)
         const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
         const failure = new Error('upload 500')
@@ -116,7 +116,7 @@ describe('粘贴 / 拖拽插入图片', () => {
         wrapper.unmount()
     })
 
-    it('拖拽图片文件同样走占位节点流程', async () => {
+    it('[P0-06] 拖拽图片文件同样走占位节点流程', async () => {
         const uploadImage = vi.fn<UploadFn>(async () => 'https://cdn.example.com/drop.png')
         const wrapper = mount(AEditor, { props: { modelValue: '', uploadImage } })
         await flush()
@@ -133,7 +133,7 @@ describe('粘贴 / 拖拽插入图片', () => {
         wrapper.unmount()
     })
 
-    it('运行时补上 uploadImage 后，粘贴会走自定义上传而不是 base64', async () => {
+    it('[P0-06] 运行时补上 uploadImage 后，粘贴会走自定义上传而不是 base64', async () => {
         const wrapper = mount(AEditor, { props: { modelValue: '' } })
         await flush()
 
@@ -150,7 +150,7 @@ describe('粘贴 / 拖拽插入图片', () => {
         wrapper.unmount()
     })
 
-    it('未配置 uploadImage 时退化为 base64 内嵌', async () => {
+    it('[P0-06] 未配置 uploadImage 时退化为 base64 内嵌', async () => {
         const wrapper = mount(AEditor, { props: { modelValue: '' } })
         await flush()
 

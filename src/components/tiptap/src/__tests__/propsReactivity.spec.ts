@@ -33,8 +33,8 @@ const flush = async (times = 3) => {
 
 const extensionNames = (editor: Editor) => editor.extensionManager.extensions.map((e) => e.name)
 
-describe('AEditor props 响应式', () => {
-    it('运行时修改 disabledPlugins 会重建编辑器并更新工具栏', async () => {
+describe('AEditor props 响应式（P0-02）', () => {
+    it('[P0-02] 运行时修改 disabledPlugins 会重建编辑器并更新工具栏', async () => {
         const wrapper = mount(AEditor, { props: { modelValue: '<p>hello</p>' } })
         await flush()
 
@@ -59,7 +59,7 @@ describe('AEditor props 响应式', () => {
         wrapper.unmount()
     })
 
-    it('运行时把 wordCount 从 true 改成数字后上限立即生效', async () => {
+    it('[P0-02] 运行时把 wordCount 从 true 改成数字后上限立即生效', async () => {
         const wrapper = mount(AEditor, { props: { modelValue: '', wordCount: true } })
         await flush()
 
@@ -83,7 +83,7 @@ describe('AEditor props 响应式', () => {
         wrapper.unmount()
     })
 
-    it('运行时关掉 wordCount 后计数区域消失', async () => {
+    it('[P0-02] 运行时关掉 wordCount 后计数区域消失', async () => {
         const wrapper = mount(AEditor, { props: { modelValue: '', wordCount: true } })
         await flush()
         expect(wrapper.find('.editor-word-count').exists()).toBe(true)

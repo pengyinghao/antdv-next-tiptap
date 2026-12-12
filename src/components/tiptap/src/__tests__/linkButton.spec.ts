@@ -37,8 +37,8 @@ afterEach(() => {
     document.body.innerHTML = ''
 })
 
-describe('linkButton', () => {
-    it('编辑器禁用 color / underline 插件时插入链接不抛错', async () => {
+describe('linkButton（P0-03）', () => {
+    it('[P0-03] 编辑器禁用 color / underline 插件时插入链接不抛错', async () => {
         // 只有 Document / Paragraph / Text / Link，没有 underline、也没有 color
         const editor = createEditor([Document, Paragraph, Text, Link])
         editor.commands.selectAll()
@@ -56,7 +56,7 @@ describe('linkButton', () => {
         wrapper.unmount()
     })
 
-    it('插入链接不会隐式写入下划线与文字颜色，样式交给 CSS', async () => {
+    it('[P0-03] 插入链接不会隐式写入下划线与文字颜色，样式交给 CSS', async () => {
         const editor = createEditor([Document, Paragraph, Text, Link])
         editor.commands.selectAll()
         const { wrapper, setupState } = mountLinkButton(editor)

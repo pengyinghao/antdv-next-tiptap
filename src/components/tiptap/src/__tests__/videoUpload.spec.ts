@@ -38,8 +38,8 @@ afterEach(() => {
     document.body.innerHTML = ''
 })
 
-describe('videoButton', () => {
-    it('未配置 uploadVideo 时不展示本地上传入口', async () => {
+describe('videoButton（P0-04）', () => {
+    it('[P0-04] 未配置 uploadVideo 时不展示本地上传入口', async () => {
         const { wrapper } = mountWithUploadVideo(undefined)
         await flush()
         await wrapper.find('.toolbar-btn').trigger('click')
@@ -51,8 +51,10 @@ describe('videoButton', () => {
         wrapper.unmount()
     })
 
-    it('配置 uploadVideo 后展示本地上传入口', async () => {
-        const { wrapper } = mountWithUploadVideo(vi.fn<UploadFn>(async () => 'https://cdn.example.com/a.mp4'))
+    it('[P0-04] 配置 uploadVideo 后展示本地上传入口', async () => {
+        const { wrapper } = mountWithUploadVideo(
+            vi.fn<UploadFn>(async () => 'https://cdn.example.com/a.mp4')
+        )
         await flush()
         await wrapper.find('.toolbar-btn').trigger('click')
         await flush()
@@ -63,7 +65,7 @@ describe('videoButton', () => {
     })
 })
 
-describe('videoUploadView', () => {
+describe('videoUploadView（P0-04）', () => {
     const mountUploadView = (uploadVideo?: UploadFn) => {
         const uploadVideoRef = ref(uploadVideo)
         const Host = defineComponent({
@@ -98,7 +100,7 @@ describe('videoUploadView', () => {
         return file
     }
 
-    it('超过体积上限的文件会被拒绝并提示', async () => {
+    it('[P0-04] 超过体积上限的文件会被拒绝并提示', async () => {
         const errorSpy = vi.spyOn(message, 'error').mockImplementation(() => ({}) as never)
         const { wrapper, state } = mountUploadView(vi.fn<UploadFn>())
 
@@ -113,7 +115,7 @@ describe('videoUploadView', () => {
         wrapper.unmount()
     })
 
-    it('不支持的格式会被拒绝并提示', async () => {
+    it('[P0-04] 不支持的格式会被拒绝并提示', async () => {
         const errorSpy = vi.spyOn(message, 'error').mockImplementation(() => ({}) as never)
         const { wrapper, state } = mountUploadView(vi.fn<UploadFn>())
 
@@ -124,7 +126,7 @@ describe('videoUploadView', () => {
         wrapper.unmount()
     })
 
-    it('上传失败时提示用户并保留原始错误（不吞异常）', async () => {
+    it('[P0-04] 上传失败时提示用户并保留原始错误（不吞异常）', async () => {
         const errorSpy = vi.spyOn(message, 'error').mockImplementation(() => ({}) as never)
         const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
         const failure = new Error('network down')
@@ -144,7 +146,7 @@ describe('videoUploadView', () => {
         wrapper.unmount()
     })
 
-    it('没有 uploadVideo 时上传会提示且不抛错', async () => {
+    it('[P0-04] 没有 uploadVideo 时上传会提示且不抛错', async () => {
         const errorSpy = vi.spyOn(message, 'error').mockImplementation(() => ({}) as never)
         const { wrapper, state } = mountUploadView(undefined)
 
@@ -158,8 +160,8 @@ describe('videoUploadView', () => {
     })
 })
 
-describe('videoUploadView 上传成功', () => {
-    it('上传成功后把占位节点替换成 nativeVideo 节点', async () => {
+describe('videoUploadView 上传成功（P0-04）', () => {
+    it('[P0-04] 上传成功后把占位节点替换成 nativeVideo 节点', async () => {
         const element = document.createElement('div')
         document.body.appendChild(element)
         const editor = new Editor({

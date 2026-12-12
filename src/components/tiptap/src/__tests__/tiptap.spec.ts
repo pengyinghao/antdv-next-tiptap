@@ -33,8 +33,8 @@ const mountWithModel = (initial: string) => {
 const getApi = (wrapper: ReturnType<typeof mountWithModel>['wrapper']) =>
     wrapper.findComponent(AEditor).vm as unknown as AEditorExpose
 
-describe('AEditor', () => {
-    it('挂载后渲染初始内容，工具栏与编辑器容器都在', async () => {
+describe('AEditor（P0-01 对外 API / v-model）', () => {
+    it('[P0-01] 挂载后渲染初始内容，工具栏与编辑器容器都在', async () => {
         const wrapper = mount(AEditor, { props: { modelValue: '<p>hello</p>' } })
         await flush()
 
@@ -45,7 +45,7 @@ describe('AEditor', () => {
         wrapper.unmount()
     })
 
-    it('v-model 双向：编辑器内更新会写回，外部修改会同步进编辑器', async () => {
+    it('[P0-01] v-model 双向：编辑器内更新会写回，外部修改会同步进编辑器', async () => {
         const { wrapper, value } = mountWithModel('<p>hello</p>')
         await flush()
 
@@ -67,7 +67,7 @@ describe('AEditor', () => {
         wrapper.unmount()
     })
 
-    it('expose：getHTML / getJSON / getText / isEmpty 返回当前内容', async () => {
+    it('[P0-01] expose：getHTML / getJSON / getText / isEmpty 返回当前内容', async () => {
         const { wrapper } = mountWithModel('<p>hello <strong>world</strong></p>')
         await flush()
 
@@ -80,7 +80,7 @@ describe('AEditor', () => {
         wrapper.unmount()
     })
 
-    it('expose：clearContent 清空内容并同步 v-model', async () => {
+    it('[P0-01] expose：clearContent 清空内容并同步 v-model', async () => {
         const { wrapper, value } = mountWithModel('<p>hello</p>')
         await flush()
 
@@ -95,7 +95,7 @@ describe('AEditor', () => {
         wrapper.unmount()
     })
 
-    it('expose：focus 不抛错并且能把光标放进编辑器', async () => {
+    it('[P0-01] expose：focus 不抛错并且能把光标放进编辑器', async () => {
         const { wrapper } = mountWithModel('<p>hello</p>')
         await flush()
 

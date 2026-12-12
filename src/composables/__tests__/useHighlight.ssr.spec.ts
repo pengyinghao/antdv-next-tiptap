@@ -15,17 +15,17 @@ const HighlighterHost = defineComponent({
     }
 })
 
-describe('SSR 安全', () => {
-    it('node 环境下不存在 document', () => {
+describe('SSR 安全（P0-07）', () => {
+    it('[P0-07] node 环境下不存在 document', () => {
         expect(typeof document).toBe('undefined')
     })
 
-    it('useHighlighter 在服务端 setup 阶段不访问 document', async () => {
+    it('[P0-07] useHighlighter 在服务端 setup 阶段不访问 document', async () => {
         const app = createSSRApp(HighlighterHost)
         await expect(renderToString(app)).resolves.toContain('highlighter-host')
     })
 
-    it('AEditor 可以在服务端渲染而不抛出 document is not defined', async () => {
+    it('[P0-07] AEditor 可以在服务端渲染而不抛出 document is not defined', async () => {
         const app = createSSRApp({
             render: () => h(AEditor, { modelValue: '<p>hello</p>' })
         })
