@@ -53,6 +53,8 @@ function fixRelativeImports(content: string, oldFilePath: string, newFilePath: s
 }
 
 export default defineConfig({
+    // 库产物不需要 demo 的 public/（favicon 等）
+    publicDir: false,
     plugins: [
         vue(),
         vueJsx(),
@@ -110,6 +112,7 @@ export default defineConfig({
             }
         },
         cssCodeSplit: false,
-        sourcemap: true
+        // 不发布 sourcemap：体积大且会把源码结构一起发到 npm；本地需要时用 SOURCEMAP=1 pnpm build:lib
+        sourcemap: process.env.SOURCEMAP === '1'
     }
 })
