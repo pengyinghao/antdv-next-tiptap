@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AEditorExpose } from '../tiptapProps'
 
@@ -20,6 +20,15 @@ const getEditor = (wrapper: VueWrapper) => {
 const extensionNames = (wrapper: VueWrapper) =>
     getEditor(wrapper).extensionManager.extensions.map((e) => e.name)
 
+beforeEach(() => {
+    vi.spyOn(console, 'warn')
+    vi.spyOn(console, 'error')
+})
+
+afterEach(() => {
+    document.body.innerHTML = ''
+})
+
 describe('子扩展可单独禁用（P2-03）', () => {
     it('[P2-03] disabledPlugins 里的 imageUpload 真的会移除该子扩展，image 仍在', async () => {
         const wrapper = mount(AEditor, {
@@ -36,6 +45,7 @@ describe('子扩展可单独禁用（P2-03）', () => {
 
     it('[P2-03] 禁用 imageUpload 后图片菜单不展示本地上传入口', async () => {
         const wrapper = mount(AEditor, {
+            attachTo: document.body,
             props: { modelValue: '', disabledPlugins: ['imageUpload'] }
         })
         await flush()
@@ -47,6 +57,8 @@ describe('子扩展可单独禁用（P2-03）', () => {
         expect(document.body.textContent).not.toContain('本地上传')
 
         wrapper.unmount()
+        expect(console.warn).not.toHaveBeenCalled()
+        expect(console.error).not.toHaveBeenCalled()
     })
 
     it('[P2-03] disabledPlugins 里的 videoUpload 也会被移除', async () => {

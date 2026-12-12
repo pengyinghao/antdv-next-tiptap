@@ -3,7 +3,7 @@ import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
 import { Editor } from '@tiptap/vue-3'
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AEditorExpose } from '../tiptapProps'
 
@@ -31,6 +31,11 @@ const createEditor = (content: string) => {
 }
 
 const searchState = (editor: Editor) => searchAndReplaceKey.getState(editor.state)!
+
+beforeEach(() => {
+    vi.spyOn(console, 'warn')
+    vi.spyOn(console, 'error')
+})
 
 afterEach(() => {
     editors.splice(0).forEach((editor) => editor.destroy())
@@ -103,7 +108,10 @@ describe('查找替换扩展（P1-01）', () => {
 
 describe('查找替换 UI（P1-01）', () => {
     it('[P1-01] Ctrl/Cmd+F 打开查找面板', async () => {
-        const wrapper = mount(AEditor, { props: { modelValue: '<p>hello world</p>' } })
+        const wrapper = mount(AEditor, {
+            attachTo: document.body,
+            props: { modelValue: '<p>hello world</p>' }
+        })
         await flush()
         const editor = (wrapper.vm as unknown as AEditorExpose).editor!
         expect(document.body.querySelector('input[placeholder="查找内容"]')).toBeNull()
@@ -122,6 +130,8 @@ describe('查找替换 UI（P1-01）', () => {
         expect(document.body.querySelector('input[placeholder="查找内容"]')).not.toBeNull()
 
         wrapper.unmount()
+        expect(console.warn).not.toHaveBeenCalled()
+        expect(console.error).not.toHaveBeenCalled()
     })
 
     it('[P1-01] disabledPlugins 包含 searchAndReplace 时扩展与入口都消失', async () => {

@@ -4,7 +4,7 @@ import Text from '@tiptap/extension-text'
 import { Editor } from '@tiptap/vue-3'
 import { mount } from '@vue/test-utils'
 import { message } from 'antdv-next'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, provide, ref } from 'vue'
 
 import type { UploadFn } from '../tiptapProps'
@@ -15,6 +15,13 @@ import { VideoNode } from '../extensions/videoNode'
 import { videoUploadPlugin } from '../extensions/videoUpload'
 import { uploadVideoKey } from '../injectionKeys'
 import { MAX_VIDEO_SIZE } from '../uploadLimits'
+import { nodeViewProps, nodeViewProvide } from './nodeViewTestUtils'
+
+const editors: Editor[] = []
+
+beforeEach(() => {
+    vi.spyOn(console, 'warn')
+})
 
 const flush = async (times = 3) => {
     for (let i = 0; i < times; i++) {
@@ -37,6 +44,7 @@ const mountWithUploadVideo = (uploadVideo?: UploadFn) => {
 }
 
 afterEach(() => {
+    editors.splice(0).forEach((editor) => editor.destroy())
     document.body.innerHTML = ''
 })
 
@@ -69,20 +77,19 @@ describe('videoButton（P0-04）', () => {
 
 describe('videoUploadView（P0-04）', () => {
     const mountUploadView = (uploadVideo?: UploadFn) => {
+        const editor = new Editor({
+            extensions: [Document, Paragraph, Text, VideoNode, videoUploadPlugin],
+            content: { type: 'doc', content: [{ type: 'videoUpload' }] }
+        })
+        editors.push(editor)
         const uploadVideoRef = ref(uploadVideo)
         const Host = defineComponent({
             setup() {
                 provide(uploadVideoKey, uploadVideoRef)
-                return () =>
-                    h(VideoUploadView, {
-                        node: { attrs: {}, type: { name: 'videoUpload' }, nodeSize: 1 },
-                        editor: undefined,
-                        getPos: () => 0,
-                        deleteNode: () => {}
-                    } as never)
+                return () => h(VideoUploadView, nodeViewProps(editor, 0))
             }
         })
-        const wrapper = mount(Host)
+        const wrapper = mount(Host, { global: { provide: nodeViewProvide() } })
         const state = (
             wrapper.findComponent(VideoUploadView).vm.$ as unknown as {
                 setupState: {
@@ -115,6 +122,7 @@ describe('videoUploadView（P0-04）', () => {
 
         errorSpy.mockRestore()
         wrapper.unmount()
+        expect(console.warn).not.toHaveBeenCalled()
     })
 
     it('[P0-04] 不支持的格式会被拒绝并提示', async () => {
@@ -126,6 +134,7 @@ describe('videoUploadView（P0-04）', () => {
 
         errorSpy.mockRestore()
         wrapper.unmount()
+        expect(console.warn).not.toHaveBeenCalled()
     })
 
     it('[P0-04] 上传失败时提示用户并保留原始错误（不吞异常）', async () => {
@@ -146,6 +155,7 @@ describe('videoUploadView（P0-04）', () => {
         consoleSpy.mockRestore()
         errorSpy.mockRestore()
         wrapper.unmount()
+        expect(console.warn).not.toHaveBeenCalled()
     })
 
     it('[P0-04] 没有 uploadVideo 时上传会提示且不抛错', async () => {
@@ -159,6 +169,7 @@ describe('videoUploadView（P0-04）', () => {
 
         errorSpy.mockRestore()
         wrapper.unmount()
+        expect(console.warn).not.toHaveBeenCalled()
     })
 })
 
@@ -174,11 +185,9 @@ describe('videoUploadView 上传成功（P0-04）', () => {
         editor.commands.insertVideoUpload()
 
         let nodePos = -1
-        let uploadNode: unknown
         editor.state.doc.descendants((node, pos) => {
             if (node.type.name === 'videoUpload') {
                 nodePos = pos
-                uploadNode = node
             }
         })
         expect(nodePos).toBeGreaterThanOrEqual(0)
@@ -189,17 +198,10 @@ describe('videoUploadView 上传成功（P0-04）', () => {
         const Host = defineComponent({
             setup() {
                 provide(uploadVideoKey, uploadVideoRef)
-                return () =>
-                    h(VideoUploadView, {
-                        node: uploadNode,
-                        editor,
-                        getPos: () => nodePos,
-                        deleteNode: () => {},
-                        updateAttributes: () => {}
-                    } as never)
+                return () => h(VideoUploadView, nodeViewProps(editor, nodePos))
             }
         })
-        const wrapper = mount(Host)
+        const wrapper = mount(Host, { global: { provide: nodeViewProvide() } })
         const state = (
             wrapper.findComponent(VideoUploadView).vm.$ as unknown as {
                 setupState: { startUpload: (file: File) => Promise<void> }
@@ -219,6 +221,7 @@ describe('videoUploadView 上传成功（P0-04）', () => {
         expect(editor.getHTML()).toContain('https://cdn.example.com/a.mp4')
 
         wrapper.unmount()
+        expect(console.warn).not.toHaveBeenCalled()
         editor.destroy()
     })
 })

@@ -6,15 +6,20 @@ import { mount } from '@vue/test-utils'
 /// <reference types="node" />
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import VideoView from '../commands/videoView.vue'
 import { VideoNode } from '../extensions/videoNode'
+import { nodeViewProps, nodeViewProvide } from './nodeViewTestUtils'
 
 const readSource = (relative: string) =>
     readFileSync(resolve(process.cwd(), 'src/components/tiptap/src', relative), 'utf8')
 
 const editors: Editor[] = []
+
+beforeEach(() => {
+    vi.spyOn(console, 'warn')
+})
 
 afterEach(() => {
     editors.splice(0).forEach((editor) => editor.destroy())
@@ -69,23 +74,15 @@ describe('移动端可用性（P1-12）', () => {
         editor.commands.setNativeVideo({ src: 'https://cdn.example.com/a.mp4' })
 
         let nodePos = 0
-        let videoNode: unknown
         editor.state.doc.descendants((node, pos) => {
             if (node.type.name === 'nativeVideo') {
                 nodePos = pos
-                videoNode = node
             }
         })
 
         const wrapper = mount(VideoView, {
-            props: {
-                node: videoNode,
-                editor,
-                getPos: () => nodePos,
-                deleteNode: () => {},
-                updateAttributes: () => {},
-                selected: false
-            } as never
+            props: nodeViewProps(editor, nodePos),
+            global: { provide: nodeViewProvide() }
         })
 
         const popover = wrapper.findComponent({ name: 'APopover' })
@@ -93,5 +90,6 @@ describe('移动端可用性（P1-12）', () => {
         expect(popover.props('trigger')).toBe('click')
 
         wrapper.unmount()
+        expect(console.warn).not.toHaveBeenCalled()
     })
 })
