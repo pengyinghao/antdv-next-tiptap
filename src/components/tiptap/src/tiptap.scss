@@ -61,6 +61,22 @@ html.dark {
                 background-color: var(--tiptap-sb-thumb-active, rgba(0, 0, 0, 0.4));
             }
 
+            // 查找替换：命中高亮（当前命中用主色）
+            .search-match {
+                border-radius: 2px;
+                background-color: color-mix(in srgb, var(--ant-color-warning) 35%, transparent);
+            }
+
+            .search-match-current {
+                background-color: color-mix(in srgb, var(--ant-color-primary) 35%, transparent);
+            }
+
+            // Placeholder 扩展：空节点的占位文案
+            .is-empty::before {
+                content: attr(data-placeholder);
+                @apply float-left h-0 pointer-events-none text-text-quaternary;
+            }
+
             // ── content reset ──────────────────────────────────────────────
             // 防止全局 CSS reset 破坏编辑器内容区域的默认排版样式
 
@@ -182,6 +198,12 @@ html.dark {
         @apply text-right px-ant-sm py-ant-xs text-12px;
         color: var(--ant-color-text-tertiary);
         border-top: 1px solid var(--ant-color-border-secondary);
+
+        // 超出 wordCount 上限
+        &.is-over {
+            color: var(--ant-color-error);
+            font-weight: 500;
+        }
     }
 
     .tiptap {
@@ -212,8 +234,10 @@ html.dark {
                 @apply font-bold text-left;
             }
 
+            // 多选单元格的遮罩：半透明，保证单元格内容仍然可读
             .selectedCell::after {
-                @apply content-empty absolute inset-0 pointer-events-none z-2 bg-ant-primary;
+                @apply content-empty absolute inset-0 pointer-events-none z-2;
+                background-color: color-mix(in srgb, var(--ant-color-primary) 12%, transparent);
             }
 
             .column-resize-handle {

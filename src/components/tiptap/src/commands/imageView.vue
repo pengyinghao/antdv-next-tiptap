@@ -151,7 +151,7 @@ const editable = inject(editableKey)
     @apply flex items-center gap-2px;
 
     &__btn {
-        @apply cursor-pointer w-32px h-32px flex-center rounded-6px transition-base flex-shrink-0;
+        @apply cursor-pointer w-40px h-40px flex-center rounded-6px transition-base flex-shrink-0;
         @apply text-text hover:bg-ant-primary-bg hover:text-primary;
 
         &--active {

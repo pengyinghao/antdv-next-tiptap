@@ -60,7 +60,8 @@ const handleConfirm = (data: VideoFormData) => {
 
 <template>
     <NodeViewWrapper class="video-view">
-        <a-popover trigger="hover" :arrow="false" placement="top">
+        <!-- 移动端没有 hover，编辑/删除面板用 click 触发 -->
+        <a-popover trigger="click" :arrow="false" placement="top">
             <template v-if="editable" #content>
                 <div class="video-toolbar">
                     <a-tooltip :title="t('edit')" placement="top">
@@ -119,7 +120,7 @@ const handleConfirm = (data: VideoFormData) => {
     @apply flex items-center gap-2px;
 
     &__btn {
-        @apply cursor-pointer w-32px h-32px flex-center rounded-6px transition-base flex-shrink-0;
+        @apply cursor-pointer w-40px h-40px flex-center rounded-6px transition-base flex-shrink-0;
         @apply text-text hover:bg-ant-primary-bg hover:text-primary;
 
         &--danger {

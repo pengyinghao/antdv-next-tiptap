@@ -104,6 +104,16 @@ export default {
     muted: '静音播放',
     loop: '循环播放',
 
+    // searchAndReplace / searchButton.vue
+    searchReplace: '查找替换',
+    searchPlaceholder: '查找内容',
+    replacementPlaceholder: '替换为',
+    previousMatch: '上一个',
+    nextMatch: '下一个',
+    replaceOne: '替换',
+    replaceAll: '全部替换',
+    noMatch: '无匹配',
+
     // linkButton.vue
     link: '链接',
     insertLink: '插入链接',
@@ -119,6 +129,16 @@ export default {
     // imageUploadView.vue
     imageUploadTitle: '点击或拖动文件到此区域上传',
     imageUploadHint: '支持 PNG, JPG, GIF, WEBP',
+
+    wordCountWords: '词数',
+    wordCountOverLimit: '已超出字数上限',
+
+    // 上传通用提示
+    uploadTypeNotAllowed: '不支持的文件类型',
+    uploadFileTooLarge: '文件超出大小限制',
+    videoUploadFailed: '视频上传失败',
+    videoUploadUnavailable: '未配置视频上传函数',
+    imageUploadFailed: '图片上传失败',
 
     // videoUploadView.vue
     videoUploadTitle: '点击或拖动文件到此区域上传',

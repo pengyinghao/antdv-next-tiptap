@@ -104,6 +104,16 @@ export default {
     muted: 'Muted',
     loop: 'Loop',
 
+    // searchAndReplace / searchButton.vue
+    searchReplace: 'Find and replace',
+    searchPlaceholder: 'Find',
+    replacementPlaceholder: 'Replace with',
+    previousMatch: 'Previous',
+    nextMatch: 'Next',
+    replaceOne: 'Replace',
+    replaceAll: 'Replace all',
+    noMatch: 'No results',
+
     // linkButton.vue
     link: 'Link',
     insertLink: 'Insert link',
@@ -119,6 +129,16 @@ export default {
     // imageUploadView.vue
     imageUploadTitle: 'Click or drag a file here to upload',
     imageUploadHint: 'PNG, JPG, GIF, WEBP supported',
+
+    wordCountWords: 'Words',
+    wordCountOverLimit: 'Exceeds the character limit',
+
+    // 上传通用提示
+    uploadTypeNotAllowed: 'Unsupported file type',
+    uploadFileTooLarge: 'File exceeds the size limit',
+    videoUploadFailed: 'Video upload failed',
+    videoUploadUnavailable: 'No video upload handler configured',
+    imageUploadFailed: 'Image upload failed',
 
     // videoUploadView.vue
     videoUploadTitle: 'Click or drag a file here to upload',

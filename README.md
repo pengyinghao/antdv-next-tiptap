@@ -41,15 +41,40 @@
 
 ## 安装
 
+下列包覆盖 `src` 里真正 import 的全部 tiptap 包（它们都声明在 `package.json` 的 `peerDependencies` 里），缺一个都会在运行时找不到模块：
+
 ```bash
-pnpm add antdv-next-tiptap antdv-next @tiptap/core @tiptap/vue-3 @tiptap/pm @tiptap/starter-kit @tiptap/extensions vue
+pnpm add antdv-next-tiptap antdv-next vue \
+  @tiptap/core @tiptap/vue-3 @tiptap/pm @tiptap/extensions \
+  @tiptap/extension-blockquote @tiptap/extension-bold @tiptap/extension-bullet-list \
+  @tiptap/extension-code @tiptap/extension-code-block-lowlight @tiptap/extension-color \
+  @tiptap/extension-document @tiptap/extension-font-family @tiptap/extension-hard-break \
+  @tiptap/extension-heading @tiptap/extension-highlight @tiptap/extension-horizontal-rule \
+  @tiptap/extension-image @tiptap/extension-italic @tiptap/extension-link \
+  @tiptap/extension-list-item @tiptap/extension-ordered-list @tiptap/extension-paragraph \
+  @tiptap/extension-strike @tiptap/extension-table @tiptap/extension-task-item \
+  @tiptap/extension-task-list @tiptap/extension-text @tiptap/extension-text-align \
+  @tiptap/extension-text-style @tiptap/extension-underline
 ```
 
 也可以使用 npm：
 
 ```bash
-npm install antdv-next-tiptap antdv-next @tiptap/core @tiptap/vue-3 @tiptap/pm @tiptap/starter-kit @tiptap/extensions vue
+npm install antdv-next-tiptap antdv-next vue \
+  @tiptap/core @tiptap/vue-3 @tiptap/pm @tiptap/extensions \
+  @tiptap/extension-blockquote @tiptap/extension-bold @tiptap/extension-bullet-list \
+  @tiptap/extension-code @tiptap/extension-code-block-lowlight @tiptap/extension-color \
+  @tiptap/extension-document @tiptap/extension-font-family @tiptap/extension-hard-break \
+  @tiptap/extension-heading @tiptap/extension-highlight @tiptap/extension-horizontal-rule \
+  @tiptap/extension-image @tiptap/extension-italic @tiptap/extension-link \
+  @tiptap/extension-list-item @tiptap/extension-ordered-list @tiptap/extension-paragraph \
+  @tiptap/extension-strike @tiptap/extension-table @tiptap/extension-task-item \
+  @tiptap/extension-task-list @tiptap/extension-text @tiptap/extension-text-align \
+  @tiptap/extension-text-style @tiptap/extension-underline
 ```
+
+> 以上包均为 `peerDependencies`。如果使用 pnpm / npm 默认的 `auto-install-peers`，安装 `antdv-next-tiptap`
+> 时会自动补齐；显式写出来可以避免不同包管理器下的版本不一致。
 
 ## 快速开始
 
@@ -108,38 +133,112 @@ const content = ref('')
 | ----------------- | --------------------------------------- | ----------- | ------------------------------------------------------------ |
 | `modelValue`      | `string`                                | `''`        | 编辑器内容，配合 `v-model` 使用                              |
 | `height`          | `number`                                | `300`       | 内容区域高度，单位为 px                                      |
+| `minHeight`       | `number`                                | `undefined` | 内容区域最小高度（px）                                       |
+| `maxHeight`       | `number`                                | `undefined` | 内容区域最大高度（px），超出后内容区滚动                      |
+| `placeholder`     | `string`                                | `undefined` | 空内容占位提示；不传则不启用 Placeholder 扩展                |
+| `autofocus`       | `boolean \| FocusPosition`             | `false`     | 挂载后自动聚焦，`true` 聚焦到文末，也可传 `'start'` / `'end'` 等 |
+| `bubbleMenu`      | `boolean`                               | `true`      | 是否显示选区浮动工具栏                                       |
 | `editable`        | `boolean`                               | `true`      | 是否允许编辑                                                 |
 | `outputFormat`    | `'html' \| 'json'`                      | `'html'`    | `modelValue` 的输出格式                                      |
 | `locale`          | `'zh-CN' \| 'en-US' \| LocaleMessages` | `'zh-CN'`   | 界面语言；可传内置语言标识，也可传完整的自定义消息对象       |
 | `disabledPlugins` | `PluginName[]`                          | `[]`        | 需要禁用的插件名称列表                                       |
-| `uploadImage`     | `UploadFn`                              | `undefined` | 自定义图片上传函数；未提供时图片以 base64 内嵌               |
-| `uploadVideo`     | `UploadFn`                              | `undefined` | 自定义视频上传函数；未提供时仅支持输入视频地址               |
+| `uploadImage`     | `UploadFn`                              | `undefined` | 自定义图片上传函数；未提供时图片以 base64 内嵌（上限 10MB）  |
+| `uploadVideo`     | `UploadFn`                              | `undefined` | 自定义视频上传函数；未提供时只保留「插入视频地址」，无本地上传入口；上传上限 100MB |
 | `wordCount`       | `true \| number`                        | `undefined` | 字符计数；传入数字时同时限制最大字符数                       |
+| `plugins`         | `EditorPlugin[]`                        | `[]`        | 额外注入的插件（扩展 + 工具栏），追加到内置插件之后          |
+| `extensions`      | `AnyExtension[]`                        | `[]`        | 额外注入的 Tiptap 扩展，只加能力不加工具栏按钮               |
+| `toolbar`         | `ToolbarItem[] \| false`               | `undefined` | 传数组替换内置工具栏，传 `false` 隐藏工具栏                  |
 
 ```ts
 type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<string>
 ```
 
+以上 props 都支持运行时修改，无需重新挂载：
+
+- `editable`、`uploadImage` / `uploadVideo`：直接生效（子组件通过 ref 读取）
+- `disabledPlugins`、`wordCount`（数字上限）：会重建编辑器实例，内容不丢失
+- `height`、`locale`、`outputFormat`：响应式更新
+
 ### Events
 
-| 事件     | 回调参数                  | 说明                 |
-| -------- | ------------------------- | -------------------- |
-| `change` | `(value: string) => void` | 内容更新时触发       |
-| `blur`   | `(value: string) => void` | 编辑器失去焦点时触发 |
+| 事件              | 回调参数                            | 说明                                                     |
+| ----------------- | ----------------------------------- | -------------------------------------------------------- |
+| `change`          | `(value: string, editor: Editor)`   | 内容更新时触发，第二参是 Tiptap 实例                     |
+| `update`          | `(editor: Editor) => void`          | 内容更新时触发（与 `change` 同时，只是不序列化内容）     |
+| `blur`            | `(value: string) => void`           | 编辑器失去焦点时触发                                     |
+| `focus`           | `(editor: Editor) => void`          | 编辑器获得焦点时触发                                     |
+| `create`          | `(editor: Editor) => void`          | 编辑器实例创建完成时触发                                 |
+| `selectionUpdate` | `(editor: Editor) => void`          | 选区变化时触发                                           |
+| `destroy`         | `(editor: Editor) => void`          | 编辑器销毁时触发（运行时改 `disabledPlugins` / `wordCount` 重建编辑器也会触发一次） |
+
+```vue
+<AEditor
+  v-model="content"
+  @create="onCreate"
+  @change="(value, editor) => onChange(value, editor)"
+  @selection-update="onSelectionUpdate"
+  @destroy="onDestroy"
+/>
+```
 
 ### Slots
 
 | 插槽         | 参数                                       | 说明               |
 | ------------ | ------------------------------------------ | ------------------ |
-| `word-count` | `{ count: number; limit: true \| number }` | 自定义字符计数区域 |
+| `word-count` | `{ count: number; words: number; limit: true \| number \| undefined; isOver: boolean }` | 自定义字符计数区域 |
 
 ```vue
 <AEditor :word-count="500">
-  <template #word-count="{ count, limit }">
-    <span>{{ count }} / {{ limit }}</span>
+  <template #word-count="{ count, words, limit, isOver }">
+    <span :class="{ danger: isOver }">{{ count }} / {{ limit }} · 词数 {{ words }}</span>
   </template>
 </AEditor>
 ```
+
+字数统计同时展示 `characters()` 与 `words()`，超限时计数区变红并在 `title` 里给出提示（容器带 `aria-live="polite"`）。
+
+`wordCount` 传数字时是**硬上限**（不是允许超限后提示）：
+
+- 单次输入超过上限的事务会被 Tiptap CharacterCount 直接拒绝（超出的字不会写进文档）
+- 粘贴超长内容会被截断到上限内
+- 初始 `modelValue` 超过上限时原样载入，计数区立即标红提示；之后的编辑仍受上限约束
+
+### 实例方法
+
+通过 `ref` 可以拿到组件实例、取值做表单校验，或者直接使用 Tiptap 的 Editor 实例：
+
+| 名称           | 类型                                  | 说明                                          |
+| -------------- | ------------------------------------- | --------------------------------------------- |
+| `editor`       | `Editor \| undefined`                 | Tiptap Editor 实例，挂载完成前为 `undefined`  |
+| `getHTML`      | `() => string`                        | 当前内容（HTML）                              |
+| `getJSON`      | `() => JSONContent \| null`           | 当前内容（Tiptap JSON doc）                   |
+| `getText`      | `() => string`                        | 当前内容（纯文本）                            |
+| `isEmpty`      | `() => boolean`                       | 内容是否为空                                  |
+| `focus`        | `(position?: FocusPosition) => void`  | 聚焦编辑器，可传入位置                       |
+| `clearContent` | `(emitUpdate?: boolean) => void`      | 清空内容，默认触发一次 update（同步 v-model） |
+
+```vue
+<template>
+  <AEditor ref="editorRef" v-model="content" />
+  <a-button :disabled="isEmpty" @click="handleSubmit">提交</a-button>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { AEditor, type AEditorExpose } from 'antdv-next-tiptap'
+
+const content = ref('')
+const editorRef = ref<AEditorExpose>()
+const isEmpty = computed(() => editorRef.value?.isEmpty() ?? true)
+
+const handleSubmit = async () => {
+  await api.save(editorRef.value?.getJSON())
+  editorRef.value?.clearContent()
+}
+</script>
+```
+
+`AEditorExpose`、`UploadFn` 等类型均从包入口导出。
 
 ## 插件配置
 
@@ -148,6 +247,9 @@ type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<s
 ```vue
 <AEditor :disabled-plugins="['image', 'video', 'table']" />
 ```
+
+> 链接的颜色与下划线由内置样式表控制（`a { color: var(--ant-color-primary) }`），
+> 不依赖 `underline` / `color` 扩展。禁用这两个插件后插入链接不会报错，也不会自动改写文字样式。
 
 可用插件名：
 
@@ -177,8 +279,67 @@ type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<s
 | `table`          | 表格                 |
 | `fontFamily`     | 字体                 |
 | `fontSize`       | 字号                 |
+| `searchAndReplace` | 查找替换（Ctrl/Cmd+F 打开面板，支持上一个/下一个/替换/全部替换） |
 | `print`          | 打印                 |
 | `fullscreen`     | 全屏模式             |
+
+## 查找替换
+
+内置 `searchAndReplace` 插件（默认启用）：
+
+- 工具栏放大镜按钮，或 `Ctrl / Cmd + F` 打开查找面板
+- 输入关键词即时高亮，不区分大小写；`上一个` / `下一个` 循环跳转（也会同步选中匹配文本）
+- 支持`替换`当前匹配与`全部替换`
+- 匹配高亮样式：`.search-match`（普通）/ `.search-match-current`（当前），可用 CSS 覆盖
+
+不需要时按插件名禁用：
+
+```vue
+<AEditor v-model="content" :disabled-plugins="['searchAndReplace']" />
+```
+
+## 自定义扩展与工具栏
+
+`plugins` 用于「扩展 + 工具栏」一起注入，`extensions` 只加能力不加按钮，`toolbar` 可以整块替换或隐藏内置工具栏。
+
+```vue
+<template>
+  <AEditor v-model="content" :plugins="[mentionPlugin]" :extensions="[Placeholder.configure({ placeholder: '说点什么…' })]" />
+</template>
+
+<script setup lang="ts">
+import Mention from '@tiptap/extension-mention'
+import Placeholder from '@tiptap/extension-placeholder'
+import { h } from 'vue'
+import { AEditor, type EditorPlugin } from 'antdv-next-tiptap'
+import MentionSuggestion from './MentionSuggestion.vue'
+
+const mentionPlugin: EditorPlugin = {
+  extensions: [Mention.configure({ suggestion: { items: () => ['Ada', 'Linus'] } })],
+  toolbar: [
+    { divider: true },
+    {
+      type: 'component',
+      render: (editor) => h('button', { onClick: () => editor.chain().focus().insertContent('@').run() }, '@')
+    }
+  ]
+}
+</script>
+```
+
+只保留自定义工具条：
+
+```vue
+<AEditor v-model="content" :toolbar="[{ type: 'component', render: (editor) => h(MyToolbar, { editor }) }]" />
+```
+
+隐藏工具栏：
+
+```vue
+<AEditor v-model="content" :toolbar="false" />
+```
+
+> `plugins` 里的插件也会受 `disabledPlugins` 约束（按 `EditorPlugin.name` 过滤）。
 
 ## 国际化
 
@@ -241,6 +402,25 @@ const myLocale: LocaleMessages = {
 
 ## 常用示例
 
+### 占位提示与自动聚焦
+
+```vue
+<AEditor v-model="content" placeholder="请输入内容…" :autofocus="true" />
+```
+
+### 高度控制
+
+```vue
+<!-- 固定 420px，最大 600px（超出滚动），最小 200px -->
+<AEditor v-model="content" :height="420" :min-height="200" :max-height="600" />
+```
+
+### 隐藏浮动工具栏
+
+```vue
+<AEditor v-model="content" :bubble-menu="false" />
+```
+
 ### JSON 输出
 
 ```vue
@@ -254,6 +434,14 @@ const myLocale: LocaleMessages = {
 ```
 
 ### 图片上传
+
+未传入 `uploadImage` 时，本地图片会转成 base64 直接内嵌（单个文件上限 10MB）；
+传入后走自定义上传。
+
+工具栏「插入图片地址」弹窗里填写的宽 / 高会写进 `image` 节点的 `width` / `height` 属性，导出 HTML 时保留。
+
+粘贴或拖拽图片文件进编辑器时，和工具栏本地上传一样先插入一个上传占位节点，再在上传过程里显示进度条，
+成功后替换成真实图片；失败会弹出 `a-message.error` 提示，占位节点保留可重试（错误同时打印到 console，不会静默吞掉）。
 
 ```vue
 <template>
@@ -276,6 +464,8 @@ const uploadImage = async (file: File, onProgress: (percent: number) => void) =>
 
 ### 视频上传
 
+传入 `uploadVideo` 后，视频菜单才会出现「本地上传」入口；单个文件上限 100MB。未传入时菜单里只有「插入视频地址」。
+
 ```vue
 <template>
   <AEditor v-model="content" :upload-video="uploadVideo" />
@@ -293,6 +483,30 @@ const uploadVideo = async (file: File, onProgress: (percent: number) => void) =>
   return url
 }
 </script>
+```
+
+## 移动端
+
+- 工具栏按钮点击热区统一为 40px，方便触摸操作
+- 图片 / 视频的编辑、删除面板都用 `click` 触发（不再依赖 hover）
+- 全屏仍依赖 `element.requestFullscreen()`，iOS Safari 不支持元素全屏，属于平台限制
+
+## SSR / Nuxt
+
+组件已做 SSR 安全处理，服务端渲染不会因为 `document` 未定义而报错：
+
+- `useHighlighter` 的所有 DOM 访问都移到了 `onMounted`，并显式判断 `typeof document`
+- `useEditor` 传入 `immediatelyRender: false`，编辑器实例在客户端挂载后才创建
+- 服务端只输出编辑器容器，客户端 hydrate 后正常渲染内容
+
+编辑器本身依赖 DOM，在 Nuxt 里建议放进客户端组件：
+
+```vue
+<template>
+  <ClientOnly>
+    <AEditor v-model="content" />
+  </ClientOnly>
+</template>
 ```
 
 ## 本地开发

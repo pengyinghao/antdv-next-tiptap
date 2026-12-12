@@ -6,6 +6,7 @@
     "src/locales/**/*",
     "src/composables/**/*"
   ],
+  "exclude": ["src/**/__tests__/**", "src/**/*.{test,spec}.ts"],
   "compilerOptions": {
     "skipLibCheck": true
   }

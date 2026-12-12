@@ -2,7 +2,11 @@ import type { InjectionKey, Ref } from 'vue'
 
 import type { UploadFn } from './tiptapProps'
 
-export const uploadImageKey: InjectionKey<UploadFn> = Symbol('uploadImage')
-export const uploadVideoKey: InjectionKey<UploadFn> = Symbol('uploadVideo')
+/**
+ * 上传函数以 Ref 注入，宿主运行时替换 `uploadImage` / `uploadVideo` prop 时子组件可感知。
+ * 未配置时 Ref 的值为 undefined（此时视频本地入口不展示，图片走 base64）。
+ */
+export const uploadImageKey: InjectionKey<Ref<UploadFn | undefined>> = Symbol('uploadImage')
+export const uploadVideoKey: InjectionKey<Ref<UploadFn | undefined>> = Symbol('uploadVideo')
 
 export const editableKey: InjectionKey<Ref<boolean>> = Symbol('editable')

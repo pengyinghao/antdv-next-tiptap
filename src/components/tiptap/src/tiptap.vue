@@ -1,17 +1,20 @@
 <script lang="ts" setup>
+import type { EditorOptions, FocusPosition, JSONContent } from '@tiptap/core'
 import type { EditorView } from '@tiptap/pm/view'
 
 import { CharacterCount } from '@tiptap/extensions/character-count'
-import { type Editor, EditorContent, useEditor } from '@tiptap/vue-3'
-import { computed, onUnmounted, provide, reactive, ref, toRef, watch } from 'vue'
+import { Placeholder } from '@tiptap/extensions/placeholder'
+import { Editor, EditorContent, useEditor } from '@tiptap/vue-3'
+import { computed, nextTick, provide, reactive, ref, toRef, watch } from 'vue'
 
 import type { LocaleMessages } from '@/locales'
 
 import { useHighlighter } from '@/composables/useHighlight'
 import { enUS, localeKey, zhCN } from '@/locales'
 
-import type { EditorProps } from './tiptapProps'
+import type { AEditorExpose, EditorProps } from './tiptapProps'
 
+import { registerPendingUpload } from './commands/pendingUploads'
 import TableToolbar from './commands/tableToolbar.vue'
 import TextBubbleMenu from './commands/textBubbleMenu.vue'
 import { defaultPlugins } from './extensions'
@@ -20,19 +23,41 @@ import ToolbarItem from './toolbarItem.vue'
 import './tiptap.scss'
 
 const emit = defineEmits<{
-    change: [value: string]
+    /** 内容变化：value 为当前输出，editor 为 Tiptap 实例 */
+    change: [value: string, editor: Editor]
+    /** 失焦：value 为当前输出 */
     blur: [value: string]
+    /** 获得焦点 */
+    focus: [editor: Editor]
+    /** 编辑器创建完成 */
+    create: [editor: Editor]
+    /** 内容更新（与 change 同时触发，便于只关心"有更新"的场景） */
+    update: [editor: Editor]
+    /** 选区变化 */
+    selectionUpdate: [editor: Editor]
+    /** 编辑器销毁（运行时重建扩展也会触发一次） */
+    destroy: [editor: Editor]
 }>()
 
 defineSlots<{
-    'word-count'(props: { count: number; limit: true | number }): unknown
+    'word-count'(props: {
+        count: number
+        words: number
+        limit: true | number | undefined
+        isOver: boolean
+    }): unknown
 }>()
 
 const modelValue = defineModel('modelValue', { type: String })
 const props = withDefaults(defineProps<EditorProps>(), {
     height: 300,
     editable: true,
-    outputFormat: 'html'
+    outputFormat: 'html',
+    // 下面是「可选布尔 / 联合类型」prop：显式给 undefined，避免 Vue 对未传的 Boolean 类型做 false 强转
+    // （否则 props.wordCount 会变成 false，导致字数统计一直显示；props.toolbar 变成 false，工具栏直接消失）
+    wordCount: undefined,
+    toolbar: undefined,
+    bubbleMenu: undefined
 })
 
 useHighlighter()
@@ -49,16 +74,18 @@ const reactiveLocale = reactive({}) as LocaleMessages
 watch(resolvedLocale, (msgs) => Object.assign(reactiveLocale, msgs), { immediate: true })
 provide(localeKey, reactiveLocale)
 
-// 仅在传入时注入，避免子组件收到 undefined 的 key
-if (props.uploadImage) provide(uploadImageKey, props.uploadImage)
-if (props.uploadVideo) provide(uploadVideoKey, props.uploadVideo)
+// 上传函数以 ref 形式注入：运行时替换 props.uploadImage / props.uploadVideo 子组件立即生效
+provide(uploadImageKey, toRef(props, 'uploadImage'))
+provide(uploadVideoKey, toRef(props, 'uploadVideo'))
 provide(editableKey, toRef(props, 'editable'))
 
-const activePlugins = defaultPlugins.filter(
-    (p) => !p.name || !props.disabledPlugins?.includes(p.name)
+const activePlugins = computed(() =>
+    [...defaultPlugins, ...(props.plugins ?? [])].filter(
+        (p) => !p.name || !props.disabledPlugins?.includes(p.name)
+    )
 )
 /** table 扩展是否可用 */
-const tableEnabled = activePlugins.some((p) => p.name === 'table')
+const tableEnabled = computed(() => activePlugins.value.some((p) => p.name === 'table'))
 
 const getOutput = (e: Editor) => {
     if (!e) return ''
@@ -76,43 +103,67 @@ const parseInput = (value: string | undefined) => {
     }
     return value
 }
-const wordCountLimit = typeof props.wordCount === 'number' ? props.wordCount : null
-
-/** 可以用的扩展 */
-const extensions = [
-    ...activePlugins.flatMap((p) => p.extensions),
-    ...(props.wordCount !== undefined ? [CharacterCount.configure({ limit: wordCountLimit })] : [])
-]
-/** 工具栏 */
-const toolbarItems = activePlugins.flatMap((p) => p.toolbar ?? [])
+const wordCountLimit = computed(() =>
+    typeof props.wordCount === 'number' ? props.wordCount : null
+)
 
 /**
- * 将 File 对象作为图片插入编辑器。
- * 若外部提供了 uploadImage，则上传后取 URL；否则转 base64 直接嵌入。
+ * 可以用的扩展。CharacterCount 始终安装（limit 为 null 时只统计不限制），
+ * 这样运行时把 wordCount 在 true / 数字之间切换都能生效。
+ * props.extensions 用于宿主注入纯扩展（不挂工具栏）。
+ * 注意：Tiptap 在创建 ProseMirror 插件时就把扩展 options 快照下来了，
+ * 所以扩展集合变化必须重建编辑器（见 extensionSignature）。
  */
-const insertImageFromFile = (view: EditorView, file: File, pos?: number) => {
-    const doInsert = (src: string) => {
-        const node = view.state.schema.nodes.image?.create({ src })
-        if (!node) return
-        const tr =
-            pos !== undefined
-                ? view.state.tr.insert(pos, node)
-                : view.state.tr.replaceSelectionWith(node)
-        view.dispatch(tr)
-    }
-    if (props.uploadImage) {
-        props.uploadImage(file, () => {}).then(doInsert)
-    } else {
-        const reader = new FileReader()
-        reader.onload = (e) => doInsert(e.target?.result as string)
-        reader.readAsDataURL(file)
-    }
+const editorExtensions = computed(() => [
+    ...activePlugins.value.flatMap((p) => p.extensions),
+    ...(props.extensions ?? []),
+    ...(props.placeholder ? [Placeholder.configure({ placeholder: props.placeholder })] : []),
+    CharacterCount.configure({ limit: wordCountLimit.value })
+])
+/**
+ * 工具栏：
+ * - props.toolbar === false：隐藏
+ * - props.toolbar 是数组：完全替换内置工具栏
+ * - 否则用插件自带的工具栏
+ */
+const toolbarItems = computed(() => {
+    if (props.toolbar === false) return []
+    if (props.toolbar) return props.toolbar
+    return activePlugins.value.flatMap((p) => p.toolbar ?? [])
+})
+
+/**
+ * 粘贴 / 拖拽图片文件时：插入一个 imageUpload 占位节点，并把 File 登记到内存里。
+ * 占位节点的 NodeView（imageUploadView）会在挂载后自动上传、展示进度条，
+ * 失败时用 a-message.error 提示并保留 console.error（不吞异常），成功后替换成真实图片节点。
+ * 这样粘贴 / 拖拽与工具栏「本地上传」共用同一套逻辑。
+ */
+const insertImagePlaceholder = (view: EditorView, file: File, pos?: number) => {
+    const nodeType = view.state.schema.nodes['imageUpload']
+    if (!nodeType) return
+    const node = nodeType.create({ pendingId: registerPendingUpload(file) })
+    const tr =
+        pos !== undefined
+            ? view.state.tr.insert(pos, node)
+            : view.state.tr.replaceSelectionWith(node)
+    view.dispatch(tr)
 }
 
-const editor = useEditor({
-    content: parseInput(modelValue.value),
-    extensions,
+/** useEditor 选项：@tiptap/vue-3 v3 的类型里没有 immediatelyRender，这里做一次前向兼容扩展 */
+type UseEditorOptions = Partial<EditorOptions> & { immediatelyRender?: boolean }
+
+/** 创建编辑器选项；运行时重建编辑器（扩展变化）时复用同一份配置 */
+const createEditorOptions = (content: string | JSONContent): UseEditorOptions => ({
+    /**
+     * SSR 安全：显式关闭"立即渲染"。
+     * @tiptap/vue-3 的 useEditor 本身在 onMounted 才 new Editor（构造期会访问 document），
+     * 这里再声明一次与 @tiptap/react 的 SSR 约定保持一致，也避免未来版本改成 setup 阶段同步创建时炸掉。
+     */
+    immediatelyRender: false,
+    content,
+    extensions: editorExtensions.value,
     editable: props.editable,
+    autofocus: props.autofocus ?? false,
     editorProps: {
         // 粘贴时拦截图片文件，优先走自定义上传逻辑
         handlePaste(view, event) {
@@ -123,7 +174,7 @@ const editor = useEditor({
             const file = imageItem.getAsFile()
             if (!file) return false
             event.preventDefault()
-            insertImageFromFile(view, file)
+            insertImagePlaceholder(view, file)
             return true
         },
         // 拖拽外部图片文件到编辑器时插入到落点位置；moved=true 表示编辑器内部拖拽，跳过
@@ -135,31 +186,100 @@ const editor = useEditor({
             if (!imageFile) return false
             event.preventDefault()
             const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos
-            insertImageFromFile(view, imageFile, pos)
+            insertImagePlaceholder(view, imageFile, pos)
             return true
         }
     },
-    onCreate: ({ editor: e }) => {
-        if (props.wordCount !== undefined) {
-            charCount.value = e.storage.characterCount?.characters() ?? 0
-        }
+    onCreate: ({ editor: instance }) => {
+        syncCharCount()
+        emit('create', instance as Editor)
     },
     onUpdate: (e) => {
         const output = getOutput(e.editor as Editor)
         modelValue.value = output
-        emit('change', output)
-        if (props.wordCount !== undefined) {
-            charCount.value = e.editor.storage.characterCount?.characters() ?? 0
-        }
+        emit('change', output, e.editor as Editor)
+        emit('update', e.editor as Editor)
+        syncCharCount()
+    },
+    onSelectionUpdate: (e) => {
+        emit('selectionUpdate', e.editor as Editor)
+    },
+    onFocus: (e) => {
+        emit('focus', e.editor as Editor)
     },
     onBlur: (e) => {
         emit('blur', getOutput(e.editor as Editor))
+    },
+    // 注意：onDestroy 在 @tiptap/core 的类型里没有参数，实例从编辑器 ref 里取
+    onDestroy: () => {
+        if (editor.value) emit('destroy', editor.value)
     }
 })
 
-const charCount = ref(0)
+const editor = useEditor(createEditorOptions(parseInput(modelValue.value)))
 
-onUnmounted(() => editor.value?.destroy())
+const charCount = ref(0)
+/** 词数（CharacterCount.words()） */
+const wordCount = ref(0)
+
+/** 同步字符 / 词数计数（CharacterCount 的 storage 不是响应式的，需要手动取） */
+const syncCharCount = () => {
+    charCount.value = editor.value?.storage.characterCount?.characters() ?? 0
+    wordCount.value = editor.value?.storage.characterCount?.words() ?? 0
+}
+
+/** 是否超出 wordCount 上限（只在 wordCount 传数字时有效） */
+const isOverLimit = computed(
+    () => typeof props.wordCount === 'number' && charCount.value > props.wordCount
+)
+
+/**
+ * 扩展集合的签名：disabledPlugins 运行时变化导致扩展增删时，用这个签名触发编辑器重建。
+ * Tiptap 不支持热替换扩展，只能销毁后用同一份配置重新创建。
+ */
+const extensionSignature = computed(() =>
+    [
+        ...editorExtensions.value.map((e) => e.name),
+        `charLimit:${wordCountLimit.value}`,
+        `placeholder:${props.placeholder ?? ''}`,
+        `autofocus:${String(props.autofocus ?? false)}`
+    ].join('|')
+)
+
+/** 内容区尺寸：height 固定高度，minHeight / maxHeight 补充上下限，maxHeight 时溢出滚动 */
+const contentStyle = computed(() => {
+    const style: Record<string, string> = { height: `${props.height}px` }
+    if (props.minHeight !== undefined) style.minHeight = `${props.minHeight}px`
+    if (props.maxHeight !== undefined) {
+        style.maxHeight = `${props.maxHeight}px`
+        style.overflowY = 'auto'
+    }
+    return style
+})
+
+const recreateEditor = async () => {
+    const current = editor.value
+    if (!current) return
+    const content = getOutput(current)
+
+    // 先把 editor 置空，让 TableToolbar / TextBubbleMenu 等依赖 editor 的子组件先正常卸载，
+    // 再销毁旧实例，否则 ProseMirror 已经移除的 DOM 会被 Vue 二次 removeChild 而抛 NotFoundError。
+    editor.value = undefined
+    await nextTick()
+    current.destroy()
+    editor.value = new Editor(createEditorOptions(parseInput(content)))
+}
+
+watch(extensionSignature, () => {
+    if (!editor.value) return
+    void recreateEditor()
+})
+
+// wordCount / 上限在运行时变化：CharacterCount 通过 getter 读 wordCountLimit，这里只需要刷新计数展示
+watch(
+    () => props.wordCount,
+    () => syncCharCount()
+)
 
 watch(modelValue, (value) => {
     if (!editor.value) return
@@ -173,34 +293,84 @@ watch(
         editor.value?.setEditable(value)
     }
 )
+
+/* ------------------------------ 对外 API ------------------------------ */
+
+const getHTML = () => editor.value?.getHTML() ?? ''
+const getJSON = () => editor.value?.getJSON() ?? null
+const getText = () => editor.value?.getText() ?? ''
+const isEmpty = () => editor.value?.isEmpty ?? true
+const focus = (position?: FocusPosition) => {
+    editor.value?.commands.focus(position)
+}
+const clearContent = (emitUpdate = true) => {
+    editor.value?.commands.clearContent(emitUpdate)
+}
+
+// 用 getter 暴露 editor：编辑器因 props 变化重建后，template ref 上仍能拿到最新实例
+defineExpose<AEditorExpose>({
+    get editor() {
+        return editor.value
+    },
+    getHTML,
+    getJSON,
+    getText,
+    isEmpty,
+    focus,
+    clearContent
+})
 </script>
 
 <template>
     <a-app>
         <div class="editor">
-            <div class="editor-toolbar">
+            <div v-if="props.toolbar !== false" class="editor-toolbar">
                 <template v-for="(item, i) in toolbarItems" :key="i">
                     <a-divider v-if="'divider' in item" orientation="vertical" />
                     <ToolbarItem v-else-if="editor" :item="item" :editor="editor" />
                 </template>
             </div>
             <EditorContent
+                key="editor-content"
                 :editor="editor"
                 class="editor-content"
-                :style="{ height: `${props.height}px` }"
+                :style="contentStyle"
             />
-            <template v-if="props.wordCount !== undefined">
-                <slot name="word-count" :count="charCount" :limit="props.wordCount">
-                    <div class="editor-word-count">
+            <template v-if="props.wordCount !== undefined" key="word-count">
+                <slot
+                    name="word-count"
+                    :count="charCount"
+                    :words="wordCount"
+                    :limit="props.wordCount"
+                    :is-over="isOverLimit"
+                >
+                    <div
+                        class="editor-word-count"
+                        :class="{ 'is-over': isOverLimit }"
+                        :title="isOverLimit ? reactiveLocale.wordCountOverLimit : undefined"
+                        aria-live="polite"
+                    >
                         <span>{{ reactiveLocale.wordCount }}</span>
 
                         {{ charCount }}
                         {{ typeof props.wordCount === 'number' ? ` / ${props.wordCount}` : '' }}
+                        <span class="editor-word-count__words">
+                            · {{ reactiveLocale.wordCountWords }} {{ wordCount }}
+                        </span>
                     </div>
                 </slot>
             </template>
-            <TableToolbar v-if="editor && tableEnabled" :editor="editor" />
-            <TextBubbleMenu v-if="editor && props.editable" :editor="editor" />
+            <!--
+                BubbleMenu 的根节点在 onMounted 里会被 tippy 从 DOM 里摘走（el.remove()），
+                不能作为兄弟节点的插入锚点，否则 Vue 的 insertBefore 会命中游离节点报 NotFoundError。
+                这里各包一层稳定的 div，让 .editor 的子节点结构固定。
+            -->
+            <div v-if="tableEnabled" class="editor-overlay">
+                <TableToolbar v-if="editor" :editor="editor" />
+            </div>
+            <div v-if="props.editable && props.bubbleMenu !== false" class="editor-overlay">
+                <TextBubbleMenu v-if="editor" :editor="editor" />
+            </div>
         </div>
     </a-app>
 </template>

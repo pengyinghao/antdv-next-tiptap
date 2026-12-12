@@ -1,4 +1,9 @@
+import type { FocusPosition, JSONContent } from '@tiptap/core'
+import type { AnyExtension, Editor } from '@tiptap/vue-3'
+
 import type { LocaleMessages } from '@/locales'
+
+import type { EditorPlugin, ToolbarItem } from './extensions/types'
 
 export type PluginName =
     | 'undoRedo'
@@ -27,6 +32,7 @@ export type PluginName =
     | 'table'
     | 'fontFamily'
     | 'fontSize'
+    | 'searchAndReplace'
     | 'print'
     | 'fullscreen'
 
@@ -34,6 +40,37 @@ export type OutputFormat = 'html' | 'json'
 
 /** 上传函数签名，onProgress 回调传入 0-100 的进度百分比 */
 export type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<string>
+
+/**
+ * 组件实例（template ref）上可用的方法与属性。
+ *
+ * @example
+ * ```vue
+ * <AEditor ref="editorRef" v-model="content" />
+ * <script setup lang="ts">
+ * import type { AEditorExpose } from 'antdv-next-tiptap'
+ * const editorRef = ref<AEditorExpose>()
+ * editorRef.value?.clearContent()
+ * const empty = editorRef.value?.isEmpty()
+ * </script>
+ * ```
+ */
+export interface AEditorExpose {
+    /** Tiptap Editor 实例，挂载完成前为 undefined */
+    readonly editor: Editor | undefined
+    /** 当前内容（HTML） */
+    getHTML: () => string
+    /** 当前内容（Tiptap JSON doc），未挂载时为 null */
+    getJSON: () => JSONContent | null
+    /** 当前内容（纯文本） */
+    getText: () => string
+    /** 内容是否为空 */
+    isEmpty: () => boolean
+    /** 聚焦编辑器，可传入位置；默认聚焦到当前选区 */
+    focus: (position?: FocusPosition) => void
+    /** 清空内容，默认会触发一次 update（同步 v-model） */
+    clearContent: (emitUpdate?: boolean) => void
+}
 
 export interface EditorProps {
     /** 内容区域高度 */
@@ -46,23 +83,58 @@ export interface EditorProps {
      */
     disabledPlugins?: PluginName[]
     /**
-     * 自定义图片上传函数，返回图片 URL
-     * 不提供时使用 base64 内嵌
+     * 自定义图片上传函数，返回图片 URL；onProgress 传入 0-100 的上传进度
+     * 不提供时使用 base64 内嵌（单文件上限 10MB）
      * @example async (file) => { const url = await uploadToOSS(file); return url }
      */
     uploadImage?: UploadFn
     /**
      * 自定义视频上传函数，返回视频 URL；onProgress 传入 0-100 的上传进度
-     * 不提供时仅支持输入视频地址，无本地上传入口
+     * 不提供时视频菜单只保留「插入视频地址」，不展示本地上传入口；
+     * 提供后本地上传单文件上限 100MB
      * @example async (file, onProgress) => { const url = await uploadToOSS(file, onProgress); return url }
      */
     uploadVideo?: UploadFn
+    /**
+     * 空内容占位提示，透传给 Tiptap Placeholder 扩展；不传则不启用
+     * @example '请输入内容…'
+     */
+    placeholder?: string
+    /**
+     * 挂载后是否自动聚焦：true 聚焦到文末，也可传 Tiptap 的 FocusPosition
+     * @example true
+     * @example 'start'
+     */
+    autofocus?: boolean | FocusPosition
+    /** 内容区最小高度（px），与 height 一起生效 */
+    minHeight?: number
+    /** 内容区最大高度（px），超出后内容区滚动 */
+    maxHeight?: number
+    /** 是否显示选区浮动工具栏（BubbleMenu），默认 true */
+    bubbleMenu?: boolean
     /**
      * 字符计数。true 仅展示计数，number 同时限制最大字符数
      * @example true
      * @example 500
      */
     wordCount?: true | number
+    /**
+     * 额外注入的插件（扩展 + 工具栏），会追加到内置插件之后，同样受 disabledPlugins 约束
+     * @example [{ name: 'mention', extensions: [Mention], toolbar: [{ type: 'component', render: (editor) => h(MentionButton, { editor }) }] }]
+     */
+    plugins?: EditorPlugin[]
+    /**
+     * 额外注入的 Tiptap 扩展（只加能力，不额外插入工具栏按钮）
+     * @example [Placeholder.configure({ placeholder: '请输入' })]
+     */
+    extensions?: AnyExtension[]
+    /**
+     * 自定义工具栏
+     * - 传 `ToolbarItem[]`：完全替换内置工具栏
+     * - 传 `false`：隐藏工具栏
+     * - 不传：使用内置插件自带的工具栏
+     */
+    toolbar?: ToolbarItem[] | false
     /**
      * 输出格式，默认 'html'
      * - 'html'：modelValue 为 HTML 字符串

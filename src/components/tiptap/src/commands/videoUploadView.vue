@@ -6,6 +6,7 @@
  * 上传完成后，该节点会被替换为真实的视频节点
  */
 import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
+import { message } from 'antdv-next'
 import { inject, ref } from 'vue'
 
 import DeleteBinLine from '@/assets/icons/ri--delete-bin-line.svg'
@@ -13,12 +14,13 @@ import VideoLineIcon from '@/assets/icons/ri--video-line.svg'
 import { useLocale } from '@/composables/useLocale'
 
 import { uploadVideoKey } from '../injectionKeys'
+import { MAX_VIDEO_SIZE, toMB } from '../uploadLimits'
 
 const props = defineProps(nodeViewProps)
 
 const { t } = useLocale()
 
-// 注入上传函数，如果没有配置则使用 FileReader 转 Base64
+// 注入上传函数（Ref，运行时替换 prop 即时生效）
 const uploadVideo = inject(uploadVideoKey, undefined)
 
 // 上传状态
@@ -30,8 +32,8 @@ const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'vide
 const ALLOWED_VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mov', '.avi', '.mkv']
 
 /**
- * 视频格式校验
- * 在上传前检查文件类型和扩展名
+ * 视频格式 / 体积校验（上传前）
+ * 与 README 的约定保持一致：单个视频上限 100MB
  */
 const beforeUpload = (file: File) => {
     const isVideo = ALLOWED_VIDEO_TYPES.includes(file.type)
@@ -39,6 +41,11 @@ const beforeUpload = (file: File) => {
     const isExtAllowed = ALLOWED_VIDEO_EXTENSIONS.includes(ext)
 
     if (!isVideo && !isExtAllowed) {
+        message.error(t('uploadTypeNotAllowed'))
+        return false
+    }
+    if (file.size > MAX_VIDEO_SIZE) {
+        message.error(`${t('uploadFileTooLarge')}（${toMB(MAX_VIDEO_SIZE)}）`)
         return false
     }
     return true
@@ -51,55 +58,58 @@ const beforeUpload = (file: File) => {
 const replaceWithVideo = (src: string) => {
     const pos = props.getPos()
     if (typeof pos !== 'number' || !props.editor) return
-    const videoType = props.editor.state.schema.nodes['nativeVideo']
+    // 注意：节点名是 nativeVideo（见 extensions/videoNode.ts），不是 video
+    const { state, view } = props.editor
+    const videoType = state.schema.nodes['nativeVideo']
     if (!videoType) return
-    props.editor.view.dispatch(
-        props.editor.state.tr.replaceWith(pos, pos + props.node.nodeSize, videoType.create({ src }))
-    )
+    // 用当前 doc 里的节点长度，而不是 props.node.nodeSize：节点视图可能持有旧快照
+    const nodeSize = state.doc.nodeAt(pos)?.nodeSize ?? props.node.nodeSize
+    view.dispatch(state.tr.replaceWith(pos, pos + nodeSize, videoType.create({ src })))
+}
+
+interface UploadHooks {
+    onProgress?: (percent: number) => void
+    onSuccess?: (src: string) => void
+    onError?: (error: unknown) => void
 }
 
 /**
- * 自定义上传处理函数
- * 供 a-upload-dragger 的 custom-request 使用
+ * 真正的上传流程：调用 uploadVideo，成功替换节点，失败提示且不吞异常。
+ * 未配置 uploadVideo 时直接提示（此时 UI 上也不会展示本地上传入口）。
  */
-const handleCustomUpload = ({ file, onProgress, onSuccess, onError }: any) => {
-    const f = file as File
+const startUpload = async (file: File, hooks: UploadHooks = {}) => {
+    const upload = uploadVideo?.value
+    if (!upload) {
+        message.error(t('videoUploadUnavailable'))
+        return
+    }
+
     uploading.value = true
     progress.value = 0
-
-    const finish = () => {
+    try {
+        const src = await upload(file, (pct) => {
+            progress.value = pct
+            hooks.onProgress?.(pct)
+        })
+        replaceWithVideo(src)
+        hooks.onSuccess?.(src)
+    } catch (error) {
+        // 不吞异常：控制台保留原始错误，界面给用户提示
+        console.error('[antdv-next-tiptap] 视频上传失败', error)
+        message.error(t('videoUploadFailed'))
+        hooks.onError?.(error)
+    } finally {
         uploading.value = false
     }
+}
 
-    // 如果配置了自定义上传函数则使用，否则使用 Base64
-    if (uploadVideo) {
-        uploadVideo(f, (pct) => {
-            progress.value = pct
-            onProgress({ percent: pct })
-        })
-            .then((src) => {
-                onSuccess(src)
-                replaceWithVideo(src)
-            })
-            .catch((err) => {
-                onError(err)
-                finish()
-            })
-    } else {
-        // 使用 FileReader 读取为 Base64
-        const reader = new FileReader()
-        reader.onload = (ev) => {
-            const src = ev.target!.result as string
-            onSuccess(src)
-            replaceWithVideo(src)
-            finish()
-        }
-        reader.onerror = () => {
-            onError(reader.error)
-            finish()
-        }
-        reader.readAsDataURL(f)
-    }
+/** 供 a-upload-dragger 的 custom-request 使用 */
+const handleCustomUpload = (options: any) => {
+    void startUpload(options.file as File, {
+        onProgress: (pct) => options.onProgress?.({ percent: pct }),
+        onSuccess: (src) => options.onSuccess?.(src),
+        onError: (error) => options.onError?.(error)
+    })
 }
 </script>
 
