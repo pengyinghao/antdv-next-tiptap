@@ -42,5 +42,8 @@ jobs:
       - name: Build library
         run: pnpm build:lib
 
+      - name: Check dist (size / dts / exports)
+        run: pnpm check:dist
+
       - name: Test
         run: pnpm test:run
