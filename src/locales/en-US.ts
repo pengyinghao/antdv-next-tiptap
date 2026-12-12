@@ -104,6 +104,16 @@ export default {
     muted: 'Muted',
     loop: 'Loop',
 
+    // searchAndReplace / searchButton.vue
+    searchReplace: 'Find and replace',
+    searchPlaceholder: 'Find',
+    replacementPlaceholder: 'Replace with',
+    previousMatch: 'Previous',
+    nextMatch: 'Next',
+    replaceOne: 'Replace',
+    replaceAll: 'Replace all',
+    noMatch: 'No results',
+
     // linkButton.vue
     link: 'Link',
     insertLink: 'Insert link',

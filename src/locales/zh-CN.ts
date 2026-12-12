@@ -104,6 +104,16 @@ export default {
     muted: '静音播放',
     loop: '循环播放',
 
+    // searchAndReplace / searchButton.vue
+    searchReplace: '查找替换',
+    searchPlaceholder: '查找内容',
+    replacementPlaceholder: '替换为',
+    previousMatch: '上一个',
+    nextMatch: '下一个',
+    replaceOne: '替换',
+    replaceAll: '全部替换',
+    noMatch: '无匹配',
+
     // linkButton.vue
     link: '链接',
     insertLink: '插入链接',

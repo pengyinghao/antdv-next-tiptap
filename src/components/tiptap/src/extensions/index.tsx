@@ -1,6 +1,7 @@
 import type { EditorPlugin } from './types'
 
 import ListSelect from '../commands/listSelect.vue'
+import SearchButton from '../commands/searchButton.vue'
 import { basePlugin } from './base'
 import { blockquotePlugin } from './blockquote'
 import { boldPlugin } from './bold'
@@ -20,6 +21,7 @@ import { italicPlugin } from './italic'
 import { linkPlugin } from './link.tsx'
 import { orderedListPlugin } from './orderedList'
 import { printPlugin } from './print'
+import { SearchAndReplace } from './searchAndReplace'
 import { strikePlugin } from './strike'
 import { tablePlugin } from './table.tsx'
 import { taskListPlugin } from './taskList'
@@ -40,6 +42,19 @@ const listToolbarPlugin: EditorPlugin = {
         {
             type: 'component',
             render: (editor) => <ListSelect editor={editor} />
+        }
+    ]
+}
+
+// 查找替换（Ctrl/Cmd+F 打开面板）
+const searchPlugin: EditorPlugin = {
+    name: 'searchAndReplace',
+    extensions: [SearchAndReplace],
+    toolbar: [
+        { divider: true },
+        {
+            type: 'component',
+            render: (editor) => <SearchButton editor={editor} />
         }
     ]
 }
@@ -99,6 +114,9 @@ export const defaultPlugins: EditorPlugin[] = [
     clearFormatPlugin,
     // 撤销、重做
     undoRedoPlugin,
+
+    // 查找替换
+    searchPlugin,
 
     // 打印
     printPlugin,

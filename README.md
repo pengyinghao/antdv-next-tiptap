@@ -279,8 +279,24 @@ const handleSubmit = async () => {
 | `table`          | 表格                 |
 | `fontFamily`     | 字体                 |
 | `fontSize`       | 字号                 |
+| `searchAndReplace` | 查找替换（Ctrl/Cmd+F 打开面板，支持上一个/下一个/替换/全部替换） |
 | `print`          | 打印                 |
 | `fullscreen`     | 全屏模式             |
+
+## 查找替换
+
+内置 `searchAndReplace` 插件（默认启用）：
+
+- 工具栏放大镜按钮，或 `Ctrl / Cmd + F` 打开查找面板
+- 输入关键词即时高亮，不区分大小写；`上一个` / `下一个` 循环跳转（也会同步选中匹配文本）
+- 支持`替换`当前匹配与`全部替换`
+- 匹配高亮样式：`.search-match`（普通）/ `.search-match-current`（当前），可用 CSS 覆盖
+
+不需要时按插件名禁用：
+
+```vue
+<AEditor v-model="content" :disabled-plugins="['searchAndReplace']" />
+```
 
 ## 自定义扩展与工具栏
 

@@ -61,6 +61,16 @@ html.dark {
                 background-color: var(--tiptap-sb-thumb-active, rgba(0, 0, 0, 0.4));
             }
 
+            // 查找替换：命中高亮（当前命中用主色）
+            .search-match {
+                border-radius: 2px;
+                background-color: color-mix(in srgb, var(--ant-color-warning) 35%, transparent);
+            }
+
+            .search-match-current {
+                background-color: color-mix(in srgb, var(--ant-color-primary) 35%, transparent);
+            }
+
             // Placeholder 扩展：空节点的占位文案
             .is-empty::before {
                 content: attr(data-placeholder);

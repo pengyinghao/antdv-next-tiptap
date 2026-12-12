@@ -32,6 +32,7 @@ export type PluginName =
     | 'table'
     | 'fontFamily'
     | 'fontSize'
+    | 'searchAndReplace'
     | 'print'
     | 'fullscreen'
 
