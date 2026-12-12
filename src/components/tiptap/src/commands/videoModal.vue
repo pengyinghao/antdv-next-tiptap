@@ -1,6 +1,9 @@
 <script lang="ts" setup>
-import { reactive, watch } from 'vue'
+import type { ComponentPublicInstance } from 'vue'
 
+import { reactive, ref, watch } from 'vue'
+
+import { useDialogFocus } from '@/composables/useDialogFocus'
 import { useLocale } from '@/composables/useLocale'
 
 import type { VideoAttrs } from '../extensions/videoNode'
@@ -38,6 +41,10 @@ watch(open, (val) => {
     form.loop = props.initialValues?.loop ?? false
 })
 
+const firstFieldRef = ref<ComponentPublicInstance>()
+// 打开时聚焦视频地址输入框，关闭后把焦点还给触发元素
+useDialogFocus({ open, firstField: firstFieldRef })
+
 const handleConfirm = () => {
     if (!form.src.trim()) return
     emit('confirm', { ...form, src: form.src.trim() })
@@ -58,12 +65,15 @@ const handleAutoPlayChange = (value: boolean) => {
         width="480px"
         :z-index="9999"
         :focus-after-show="false"
+        @cancel="open = false"
     >
         <a-form :label-col="{ span: 5 }" :wrapper-col="{ span: 19 }" class="form">
             <a-form-item :label="t('videoUrl')">
                 <a-input
+                    ref="firstFieldRef"
                     v-model:value="form.src"
                     :placeholder="t('videoUrlPlaceholder')"
+                    :aria-label="t('videoUrl')"
                     allow-clear
                     @press-enter="handleConfirm"
                 />

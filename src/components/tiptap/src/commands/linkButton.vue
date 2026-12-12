@@ -6,7 +6,10 @@ import type { Rule } from 'antdv-next/dist/form/types'
 import { computed, nextTick, reactive, ref } from 'vue'
 
 import LinkIcon from '@/assets/icons/ri--link.svg'
+import { useDialogFocus } from '@/composables/useDialogFocus'
 import { useLocale } from '@/composables/useLocale'
+
+import ToolbarButtonView from '../toolbarButton.vue'
 
 const props = defineProps<{ editor?: Editor }>()
 
@@ -22,6 +25,14 @@ const rules = computed<Record<string, Rule[]>>(() => ({
 }))
 
 const isActive = computed(() => !!props.editor?.isActive('link'))
+
+const triggerRef = ref<{ $el?: HTMLElement }>()
+// 打开后聚焦 URL 输入框，关闭（Esc / 取消 / 确定）后焦点回到链接按钮
+useDialogFocus({
+    open: visible,
+    firstField: hrefInputRef,
+    trigger: computed(() => triggerRef.value?.$el)
+})
 
 const openModal = () => {
     if (!props.editor) return
@@ -58,11 +69,17 @@ const handleCancel = () => {
 </script>
 
 <template>
-    <div :title="t('link')" :class="['toolbar-btn', { active: isActive }]" @click="openModal">
-        <a-tooltip :title="t('link')" placement="bottom">
+    <a-tooltip :title="t('link')" placement="bottom">
+        <ToolbarButtonView
+            ref="triggerRef"
+            :label="t('link')"
+            toggle
+            :active="isActive"
+            @click="openModal"
+        >
             <LinkIcon></LinkIcon>
-        </a-tooltip>
-    </div>
+        </ToolbarButtonView>
+    </a-tooltip>
     <a-modal
         v-model:open="visible"
         :title="t('insertLink')"
@@ -76,6 +93,7 @@ const handleCancel = () => {
                     ref="hrefInputRef"
                     v-model:value="formData.href"
                     placeholder="https://..."
+                    :aria-label="t('linkUrl')"
                     allow-clear
                 />
             </a-form-item>
