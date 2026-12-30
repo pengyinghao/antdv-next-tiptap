@@ -88,19 +88,44 @@ const actions = computed(() => [
     }
 ])
 
-// mousedown 时提前判断是否点在单元格外，避免 ProseMirror 表格插件
-// 将选区短暂归位到第一单元格导致工具栏闪烁
-const clickedInsideCell = ref(false)
+// 编辑器内点击表格外且非工具栏区域时才隐藏表格浮层，
+// 避免键盘导航进入表格、刚插入表格或点击行高输入框时浮层误关/不弹出
+const clickedOutsideTable = ref(false)
 
 const onMousedown = (e: MouseEvent) => {
-    clickedInsideCell.value = !!(e.target as HTMLElement).closest('td, th')
+    const target = e.target as HTMLElement | null
+    if (!target) return
+    if (target.closest('.table-toolbar') || target.closest('td, th')) {
+        clickedOutsideTable.value = false
+        return
+    }
+    if (target.closest('.ProseMirror')) {
+        clickedOutsideTable.value = true
+    }
 }
 
-onMounted(() => document.addEventListener('mousedown', onMousedown))
-onUnmounted(() => document.removeEventListener('mousedown', onMousedown))
+const onKeydown = () => {
+    clickedOutsideTable.value = false
+}
+
+onMounted(() => {
+    document.addEventListener('mousedown', onMousedown, true)
+    document.addEventListener('keydown', onKeydown)
+})
+onUnmounted(() => {
+    document.removeEventListener('mousedown', onMousedown, true)
+    document.removeEventListener('keydown', onKeydown)
+})
 
 const shouldShow: BubbleMenuShouldShow = ({ state }) => {
-    if (!clickedInsideCell.value) return false
+    if (!props.editor.isEditable) return false
+    if (clickedOutsideTable.value) return false
+    return isInTable(state)
+}
+
+const rowHeight = ref<number | null>(null)
+
+const isInTable = (state: Editor['state']) => {
     const { $from } = state.selection
     for (let d = $from.depth; d > 0; d--) {
         if ($from.node(d).type.name === 'table') return true
@@ -108,7 +133,24 @@ const shouldShow: BubbleMenuShouldShow = ({ state }) => {
     return false
 }
 
-const rowHeight = ref<number | null>(null)
+// 单次渲染内预计算禁用态快照（非表格选区直接跳过 can() 模拟事务，避免模板 3x 重复求值）
+const renderedActions = computed(() => {
+    const inTable = isInTable(props.editor.state)
+    return actions.value.map((item) => {
+        if ('divider' in item && item.divider) {
+            return { divider: true as const }
+        }
+        const actionItem = item as Exclude<(typeof actions.value)[number], { divider: boolean }>
+        return {
+            icon: actionItem.icon,
+            title: actionItem.title,
+            action: actionItem.action,
+            danger: actionItem.danger,
+            rotate: actionItem.rotate,
+            disabled: inTable ? actionItem.isDisabled() : true
+        }
+    })
+})
 
 // 光标移动时同步当前行的行高值
 watch(
@@ -155,7 +197,7 @@ const applyRowHeight = (val: number | null) => {
         :tippy-options="{ duration: 0, placement: 'bottom' }"
     >
         <div class="table-toolbar">
-            <template v-for="(item, i) in actions" :key="i">
+            <template v-for="(item, i) in renderedActions" :key="i">
                 <div v-if="'divider' in item" class="table-toolbar-divider" />
                 <a-tooltip
                     :mouse-enter-delay="tooltipDelay"
@@ -168,11 +210,11 @@ const applyRowHeight = (val: number | null) => {
                             type="button"
                             :class="[
                                 'table-toolbar-btn',
-                                { danger: item.danger, disabled: item.isDisabled() }
+                                { danger: item.danger, disabled: item.disabled }
                             ]"
                             :aria-label="item.title"
-                            :aria-disabled="item.isDisabled() ? 'true' : undefined"
-                            :disabled="item.isDisabled()"
+                            :aria-disabled="item.disabled ? 'true' : undefined"
+                            :disabled="item.disabled"
                             @click="item.action"
                             @keydown.enter.prevent="item.action"
                             @keydown.space.prevent="item.action"
