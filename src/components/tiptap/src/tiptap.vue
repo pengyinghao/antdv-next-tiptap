@@ -220,12 +220,11 @@ const createEditorOptions = (content: string | JSONContent): UseEditorOptions =>
     },
     onCreate: ({ editor: instance }) => {
         syncCharCount()
-        lastOutput.value = getOutput(instance as Editor)
         emit('create', instance as Editor)
     },
     onUpdate: (e) => {
         const output = getOutput(e.editor as Editor)
-        lastOutput.value = output
+        lastOutput = output
         modelValue.value = output
         emit('change', output, e.editor as Editor)
         emit('update', e.editor as Editor)
@@ -251,13 +250,23 @@ const editor = useEditor(createEditorOptions(parseInput(modelValue.value)))
 const charCount = ref(0)
 /** 词数（CharacterCount.words()） */
 const wordCount = ref(0)
-/** 最近一次从编辑器输出的内容，用于 modelValue 回流时快速短路 */
-const lastOutput = ref('')
+/** 只记录实际发出的内容，避免创建编辑器时为比较 modelValue 先序列化全文。 */
+let lastOutput: string | undefined
 
-/** 同步字符 / 词数计数（CharacterCount 的 storage 不是响应式的，需要手动取） */
+// setContent 可能同时触发 onUpdate 和下方 watch 的兜底同步，同一份不可变文档只统计一次。
+let countedDoc: Editor['state']['doc'] | undefined
 const syncCharCount = () => {
-    charCount.value = editor.value?.storage.characterCount?.characters() ?? 0
-    wordCount.value = editor.value?.storage.characterCount?.words() ?? 0
+    const current = editor.value
+    if (props.wordCount === undefined || !current) {
+        countedDoc = undefined
+        return
+    }
+    const { doc } = current.state
+    if (doc === countedDoc) return
+    const { characterCount } = current.storage
+    charCount.value = characterCount.characters()
+    wordCount.value = characterCount.words()
+    countedDoc = doc
 }
 
 /** 是否超出 wordCount 上限（只在 wordCount 传数字时有效） */
@@ -307,6 +316,7 @@ const recreateEditor = async () => {
     // 先把 editor 置空，让 TableToolbar / TextBubbleMenu 等依赖 editor 的子组件先正常卸载，
     // 再销毁旧实例，否则 ProseMirror 已经移除的 DOM 会被 Vue 二次 removeChild 而抛 NotFoundError。
     editor.value = undefined
+    lastOutput = undefined
     await nextTick()
     current.destroy()
     editor.value = new Editor(createEditorOptions(parseInput(content)))
@@ -317,19 +327,19 @@ watch(extensionSignature, () => {
     void recreateEditor()
 })
 
-// wordCount / 上限在运行时变化：CharacterCount 通过 getter 读 wordCountLimit，这里只需要刷新计数展示
+// undefined 和 true 之间切换不会重建编辑器，开启时需立即读取当前文档的计数。
 watch(
     () => props.wordCount,
     () => syncCharCount()
 )
 
 watch(modelValue, (value) => {
-    if (!editor.value) return
-    // 自己 onUpdate 写出去的 modelValue 会回流一次：先比最近一次输出（O(1)），
-    // 避免每次都做一次完整 HTML 序列化
-    if (value === lastOutput.value) return
-    if (getOutput(editor.value) === value) return
-    editor.value.commands.setContent(parseInput(value))
+    const current = editor.value
+    if (!current) return
+    // 跳过自身输出的回流，避免重复序列化或覆盖同一轮更新中的静默编辑。
+    if (lastOutput !== undefined && value === lastOutput) return
+    if (getOutput(current) === value) return
+    current.commands.setContent(parseInput(value))
     // 外部 setContent 后同步字数（CharacterCount 的 storage 不是响应式的）
     syncCharCount()
 })
