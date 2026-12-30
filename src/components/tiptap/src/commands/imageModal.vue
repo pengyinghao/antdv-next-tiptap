@@ -1,10 +1,13 @@
 <script lang="ts" setup>
 import type { ComponentPublicInstance } from 'vue'
 
+import { message } from 'antdv-next'
 import { reactive, ref, watch } from 'vue'
 
 import { useDialogFocus } from '@/composables/useDialogFocus'
 import { useLocale } from '@/composables/useLocale'
+
+import { isSafeImageUrl } from '../urlSafety'
 
 export interface ImageFormData {
     src: string
@@ -38,9 +41,14 @@ watch(open, (val) => {
 })
 
 const handleConfirm = () => {
-    if (!form.src.trim()) return
+    const src = form.src.trim()
+    if (!src) return
+    if (!isSafeImageUrl(src)) {
+        message.error(t('invalidUrl'))
+        return
+    }
     emit('confirm', {
-        src: form.src.trim(),
+        src,
         alt: form.alt.trim(),
         width: form.width,
         height: form.height
@@ -64,7 +72,7 @@ const handleConfirm = () => {
                     ref="firstFieldRef"
                     v-model:value="form.src"
                     placeholder="https://..."
-                    aria-label="图片地址"
+                    :aria-label="t('imageUrl')"
                     allow-clear
                     @press-enter="handleConfirm"
                 />

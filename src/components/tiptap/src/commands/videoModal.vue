@@ -1,12 +1,15 @@
 <script lang="ts" setup>
 import type { ComponentPublicInstance } from 'vue'
 
+import { message } from 'antdv-next'
 import { reactive, ref, watch } from 'vue'
 
 import { useDialogFocus } from '@/composables/useDialogFocus'
 import { useLocale } from '@/composables/useLocale'
 
 import type { VideoAttrs } from '../extensions/videoNode'
+
+import { isSafeVideoUrl } from '../urlSafety'
 
 export type VideoFormData = Omit<VideoAttrs, 'src'> & { src: string }
 
@@ -46,8 +49,13 @@ const firstFieldRef = ref<ComponentPublicInstance>()
 useDialogFocus({ open, firstField: firstFieldRef })
 
 const handleConfirm = () => {
-    if (!form.src.trim()) return
-    emit('confirm', { ...form, src: form.src.trim() })
+    const src = form.src.trim()
+    if (!src) return
+    if (!isSafeVideoUrl(src)) {
+        message.error(t('invalidUrl'))
+        return
+    }
+    emit('confirm', { ...form, src })
     open.value = false
 }
 
