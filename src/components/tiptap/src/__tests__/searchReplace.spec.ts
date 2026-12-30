@@ -32,6 +32,11 @@ const createEditor = (content: string) => {
 
 const searchState = (editor: Editor) => searchAndReplaceKey.getState(editor.state)!
 
+const searchDecorations = (editor: Editor) => {
+    const plugin = searchAndReplaceKey.get(editor.state)!
+    return plugin.props.decorations!.call(plugin, editor.state)
+}
+
 beforeEach(() => {
     vi.spyOn(console, 'warn')
     vi.spyOn(console, 'error')
@@ -103,6 +108,44 @@ describe('查找替换扩展（P1-01）', () => {
 
         expect(searchState(editor).term).toBe('')
         expect(editor.view.dom.innerHTML).not.toContain('search-match')
+    })
+})
+
+describe('查找高亮复用（PERF-03）', () => {
+    it('[PERF-03] 仅移动选区时复用整组高亮，编辑器实例之间独立', () => {
+        const content = '<p>hello world</p>'.repeat(100)
+        const editor = createEditor(content)
+        editor.commands.setSearchTerm('hello')
+        const initial = searchDecorations(editor)
+        expect(initial).toBeTruthy()
+
+        const other = createEditor(content)
+        other.commands.setSearchTerm('hello')
+        expect(searchDecorations(other)).not.toBe(initial)
+
+        for (const pos of [2, 5, 9]) {
+            editor.commands.setTextSelection(pos)
+            expect(searchDecorations(editor)).toBe(initial)
+        }
+    })
+
+    it('[PERF-03] 切换命中、编辑内容和清空后重新查找时更新高亮', () => {
+        const editor = createEditor('<p>HELLO hello world</p>')
+        const current = () => editor.view.dom.querySelector('.search-match-current')?.textContent
+        editor.commands.setSearchTerm('hello')
+        expect(current()).toBe('HELLO')
+
+        editor.commands.nextSearchResult()
+        expect(current()).toBe('hello')
+        editor.commands.insertContentAt(1, 'prefix ')
+        expect(current()).toBe('hello')
+        expect(editor.view.dom.querySelectorAll('.search-match')).toHaveLength(2)
+
+        editor.commands.clearSearchTerm()
+        expect(searchDecorations(editor)).toBeNull()
+        expect(editor.view.dom.querySelector('.search-match')).toBeNull()
+        editor.commands.setSearchTerm('world')
+        expect(current()).toBe('world')
     })
 })
 

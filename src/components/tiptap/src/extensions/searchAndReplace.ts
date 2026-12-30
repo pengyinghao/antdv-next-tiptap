@@ -195,6 +195,9 @@ export const SearchAndReplace = Extension.create({
     },
 
     addProseMirrorPlugins() {
+        // 仅移动选区时 apply 会沿用原状态，文档、查找词或当前匹配改变时才生成新状态。
+        const decorationsByState = new WeakMap<SearchState, DecorationSet>()
+
         return [
             new Plugin<SearchState>({
                 key: searchAndReplaceKey,
@@ -220,7 +223,10 @@ export const SearchAndReplace = Extension.create({
                         const value = searchAndReplaceKey.getState(state)
                         if (!value?.term || !value.matches.length) return null
 
-                        return DecorationSet.create(
+                        const cached = decorationsByState.get(value)
+                        if (cached) return cached
+
+                        const decorations = DecorationSet.create(
                             state.doc,
                             value.matches.map((match, i) =>
                                 Decoration.inline(match.from, match.to, {
@@ -231,6 +237,8 @@ export const SearchAndReplace = Extension.create({
                                 })
                             )
                         )
+                        decorationsByState.set(value, decorations)
+                        return decorations
                     }
                 }
             })
