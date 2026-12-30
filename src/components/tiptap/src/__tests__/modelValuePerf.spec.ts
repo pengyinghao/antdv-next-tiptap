@@ -40,19 +40,40 @@ describe('modelValue 回流与字数同步（C-09 / C-10）', () => {
         wrapper.unmount()
     })
 
-    it('[C-09] modelValue 与最近一次输出相同时不再做完整序列化比较', async () => {
-        const wrapper = mount(AEditor, { props: { modelValue: '<p>hello</p>' } })
+    it.each(['html', 'json'] as const)(
+        '[PERF-04][C-09] %s 创建时不预先序列化，输入并回传 modelValue 只序列化一次',
+        async (outputFormat) => {
+            const onModel = vi.fn<(value?: string) => void>()
+            const wrapper = mount(AEditor, {
+                props: { modelValue: '', outputFormat, 'onUpdate:modelValue': onModel }
+            })
+            const editor = getEditor(wrapper)
+            const serialize = vi.spyOn(editor, outputFormat === 'html' ? 'getHTML' : 'getJSON')
+            await flush()
+            expect(wrapper.emitted('create')).toHaveLength(1)
+            expect(serialize).not.toHaveBeenCalled()
+
+            editor.commands.insertContent('hello')
+            expect(onModel).toHaveBeenCalledOnce()
+            const output = onModel.mock.calls[0]![0]
+            expect(output).toContain('hello')
+            await wrapper.setProps({ modelValue: output })
+            await flush()
+            expect(serialize).toHaveBeenCalledTimes(1)
+            expect(wrapper.emitted('change')).toHaveLength(1)
+            wrapper.unmount()
+        }
+    )
+
+    it('[PERF-04] 同一轮更新中的 modelValue 回流不会撤销静默清空', async () => {
+        const wrapper = mount(AEditor, { props: { modelValue: '' } })
         await flush()
         const editor = getEditor(wrapper)
-        const current = editor.getHTML()
-
-        const htmlSpy = vi.spyOn(editor, 'getHTML')
-        await wrapper.setProps({ modelValue: current })
+        editor.commands.insertContent('hello')
+        editor.commands.clearContent(false)
         await nextTick()
-        await flush()
-
-        expect(htmlSpy).not.toHaveBeenCalled()
-        htmlSpy.mockRestore()
+        expect(editor.isEmpty).toBe(true)
+        expect(wrapper.emitted('change')).toHaveLength(1)
         wrapper.unmount()
     })
 
