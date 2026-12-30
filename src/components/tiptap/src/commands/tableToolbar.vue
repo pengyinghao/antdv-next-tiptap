@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { EditorState } from '@tiptap/pm/state'
 import type { Editor } from '@tiptap/vue-3'
 
 import { BubbleMenu } from '@tiptap/vue-3/menus'
@@ -24,24 +25,37 @@ const props = defineProps<{ editor: Editor }>()
 const { t } = useLocale()
 const tooltipDelay = useTooltipDelay()
 
+const isInsideTable = (state: EditorState) => {
+    const { $from } = state.selection
+    for (let d = $from.depth; d > 0; d--) {
+        if ($from.node(d).type.name === 'table') return true
+    }
+    return false
+}
+
+// 表格外不构建命令集合，表格内的只读检查共用一次 can()。
+const tableCommands = computed(() =>
+    isInsideTable(props.editor.state) ? props.editor.can() : null
+)
+
 const actions = computed(() => [
     {
         icon: ArrowLeftLineICon,
         title: t('addColBefore'),
         action: () => props.editor.chain().focus().addColumnBefore().run(),
-        isDisabled: () => !props.editor.can().addColumnBefore()
+        disabled: !tableCommands.value?.addColumnBefore()
     },
     {
         icon: ArrowRightLineIcon,
         title: t('addColAfter'),
         action: () => props.editor.chain().focus().addColumnAfter().run(),
-        isDisabled: () => !props.editor.can().addColumnAfter()
+        disabled: !tableCommands.value?.addColumnAfter()
     },
     {
         icon: SubtractLineIcon,
         title: t('deleteCol'),
         action: () => props.editor.chain().focus().deleteColumn().run(),
-        isDisabled: () => !props.editor.can().deleteColumn(),
+        disabled: !tableCommands.value?.deleteColumn(),
         danger: true
     },
     { divider: true },
@@ -49,19 +63,19 @@ const actions = computed(() => [
         icon: ArrowUpLineIcon,
         title: t('addRowBefore'),
         action: () => props.editor.chain().focus().addRowBefore().run(),
-        isDisabled: () => !props.editor.can().addRowBefore()
+        disabled: !tableCommands.value?.addRowBefore()
     },
     {
         icon: ArrowDownLineIcon,
         title: t('addRowAfter'),
         action: () => props.editor.chain().focus().addRowAfter().run(),
-        isDisabled: () => !props.editor.can().addRowAfter()
+        disabled: !tableCommands.value?.addRowAfter()
     },
     {
         icon: SubtractLineIcon,
         title: t('deleteRow'),
         action: () => props.editor.chain().focus().deleteRow().run(),
-        isDisabled: () => !props.editor.can().deleteRow(),
+        disabled: !tableCommands.value?.deleteRow(),
         danger: true,
         rotate: 90
     },
@@ -70,20 +84,20 @@ const actions = computed(() => [
         icon: MergeCellsIcon,
         title: t('mergeCells'),
         action: () => props.editor.chain().focus().mergeCells().run(),
-        isDisabled: () => !props.editor.can().mergeCells()
+        disabled: !tableCommands.value?.mergeCells()
     },
     {
         icon: SplitCellsIcon,
         title: t('splitCell'),
         action: () => props.editor.chain().focus().splitCell().run(),
-        isDisabled: () => !props.editor.can().splitCell()
+        disabled: !tableCommands.value?.splitCell()
     },
     { divider: true },
     {
         icon: DeleteBinLineIcon,
         title: t('deleteTable'),
         action: () => props.editor.chain().focus().deleteTable().run(),
-        isDisabled: () => !props.editor.can().deleteTable(),
+        disabled: !tableCommands.value?.deleteTable(),
         danger: true
     }
 ])
@@ -99,14 +113,8 @@ const onMousedown = (e: MouseEvent) => {
 onMounted(() => document.addEventListener('mousedown', onMousedown))
 onUnmounted(() => document.removeEventListener('mousedown', onMousedown))
 
-const shouldShow: BubbleMenuShouldShow = ({ state }) => {
-    if (!clickedInsideCell.value) return false
-    const { $from } = state.selection
-    for (let d = $from.depth; d > 0; d--) {
-        if ($from.node(d).type.name === 'table') return true
-    }
-    return false
-}
+const shouldShow: BubbleMenuShouldShow = ({ state }) =>
+    clickedInsideCell.value && isInsideTable(state)
 
 const rowHeight = ref<number | null>(null)
 
@@ -168,11 +176,11 @@ const applyRowHeight = (val: number | null) => {
                             type="button"
                             :class="[
                                 'table-toolbar-btn',
-                                { danger: item.danger, disabled: item.isDisabled() }
+                                { danger: item.danger, disabled: item.disabled }
                             ]"
                             :aria-label="item.title"
-                            :aria-disabled="item.isDisabled() ? 'true' : undefined"
-                            :disabled="item.isDisabled()"
+                            :aria-disabled="item.disabled ? 'true' : undefined"
+                            :disabled="item.disabled"
                             @click="item.action"
                             @keydown.enter.prevent="item.action"
                             @keydown.space.prevent="item.action"
