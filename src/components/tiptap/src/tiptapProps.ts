@@ -12,6 +12,8 @@ export type PluginName =
     | 'italic'
     | 'underline'
     | 'strike'
+    | 'superscript'
+    | 'subscript'
     | 'code'
     | 'codeBlock'
     | 'blockquote'
@@ -20,6 +22,7 @@ export type PluginName =
     | 'taskList'
     | 'list'
     | 'textAlign'
+    | 'indent'
     | 'horizontalRule'
     | 'clearFormat'
     | 'color'
@@ -33,13 +36,50 @@ export type PluginName =
     | 'fontFamily'
     | 'fontSize'
     | 'searchAndReplace'
+    | 'blockHandle'
     | 'print'
     | 'fullscreen'
 
 export type OutputFormat = 'html' | 'json'
 
-/** 上传函数签名，onProgress 回调传入 0-100 的进度百分比 */
-export type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<string>
+/** 上传函数签名，onProgress 回调传入 0-100 的进度百分比，可选 signal 用于取消上传 */
+export type UploadFn = (
+    file: File,
+    onProgress: (percent: number) => void,
+    signal?: AbortSignal
+) => Promise<string>
+
+/** 字体 / 字号选项 */
+export interface FontOption {
+    label: string
+    value: string
+}
+
+/** 颜色选择器预设分组 */
+export interface ColorPresetGroup {
+    label: string
+    colors: string[]
+}
+
+/** 选区浮动菜单（BubbleMenu）可配置项名称 */
+export type BubbleMenuItemName =
+    | 'bold'
+    | 'italic'
+    | 'underline'
+    | 'strike'
+    | 'code'
+    | 'link'
+    | 'color'
+    | 'highlight'
+    | 'clearFormat'
+
+/** 大纲目录项 */
+export interface OutlineItem {
+    id: string
+    level: number
+    text: string
+    pos: number
+}
 
 /**
  * 组件实例（template ref）上可用的方法与属性。
@@ -70,6 +110,8 @@ export interface AEditorExpose {
     focus: (position?: FocusPosition) => void
     /** 清空内容，默认会触发一次 update（同步 v-model） */
     clearContent: (emitUpdate?: boolean) => void
+    /** 提取当前文档标题大纲 */
+    getOutline: () => OutlineItem[]
 }
 
 export interface EditorProps {
@@ -130,8 +172,28 @@ export interface EditorProps {
      * 传 0 表示立即显示（antdv-next Tooltip 的 mouseEnterDelay 语义）。
      */
     tooltipDelay?: number
-    /** 是否显示选区浮动工具栏（BubbleMenu），默认 true */
-    bubbleMenu?: boolean
+    /** 是否显示选区浮动工具栏（BubbleMenu）；传数组可自定义按钮项与顺序，默认 true */
+    bubbleMenu?: boolean | BubbleMenuItemName[]
+    /** 标题扩展启用的级别，默认 [1, 2, 3, 4, 5] */
+    headingLevels?: Array<1 | 2 | 3 | 4 | 5 | 6>
+    /** 自定义字体选项列表 */
+    fontFamilies?: FontOption[]
+    /** 自定义字号选项列表（字符串如 '16px' 或 { label, value }） */
+    fontSizes?: Array<string | FontOption>
+    /** 自定义颜色选择器预设（颜色字符串数组或分组数组） */
+    colorPresets?: string[] | ColorPresetGroup[]
+    /** 是否允许双击图片预览大图，默认 true */
+    imagePreview?: boolean
+    /** 打印时是否保留文字颜色与高亮背景，默认 false */
+    printPreserveColors?: boolean
+    /** 工具栏是否吸顶；传数字指定距离视口顶部的偏移（px） */
+    stickyToolbar?: boolean | number
+    /** 窄屏下是否自动将溢出工具栏项折叠进「更多」菜单，默认 false */
+    toolbarCollapse?: boolean
+    /** 表单校验状态样式高亮（支持 Antdv Form 自动注入或手动传入） */
+    status?: '' | 'error' | 'warning'
+    /** 是否在编辑器右侧展示标题大纲目录（TOC），默认 false */
+    showOutline?: boolean
     /**
      * 是否用 antdv-next 的 `a-app` 包一层，默认 true。
      * 宿主已经有 `a-app` 时传 false 避免嵌套（message/notification 静态方法仍可用）。
@@ -144,6 +206,12 @@ export interface EditorProps {
      * - `'light'` / `'dark'`：强制
      */
     theme?: 'light' | 'dark' | 'auto'
+    /**
+     * 内容更新时防抖同步 v-model / change 的延迟（毫秒），默认 0（每次输入立即同步）。
+     * 超长文档或含大图 base64 时可设为如 100~300 以降低主线程序列化开销；失焦时会自动 flush。
+     * @default 0
+     */
+    updateDebounce?: number
     /**
      * 字符计数。true 仅展示计数，number 同时限制最大字符数
      * @example true

@@ -37,6 +37,33 @@
 
         .editor-content {
             flex: 1;
+            height: auto !important;
+            max-height: none !important;
+            overflow: hidden;
+
+            .tiptap {
+                height: 100% !important;
+            }
+        }
+    }
+
+    // CSS 全屏降级（iOS Safari 等不支持 Fullscreen API 或被拒绝时）
+    &--fullscreen {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 1000 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        border-radius: 0 !important;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--tiptap-bg);
+
+        .editor-content {
+            flex: 1;
+            height: auto !important;
+            max-height: none !important;
             overflow: hidden;
 
             .tiptap {
@@ -49,6 +76,88 @@
         @apply px-ant-sm pt-ant-sm pb-ant-xs box-border;
         @apply flex items-center flex-wrap gap-2px;
         border-bottom: 1px solid var(--tiptap-border);
+
+        &--sticky {
+            position: sticky;
+            top: var(--tiptap-sticky-top, 0px);
+            z-index: 20;
+            background-color: var(--tiptap-bg);
+        }
+
+        &--collapse {
+            flex-wrap: nowrap;
+            overflow: hidden;
+        }
+    }
+
+    &-toolbar-overflow {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 2px;
+        max-width: 320px;
+    }
+
+    &-body {
+        display: flex;
+        align-items: stretch;
+        min-height: 0;
+
+        > .editor-content {
+            flex: 1;
+            min-width: 0;
+        }
+    }
+
+    &--status-error {
+        border-color: var(--ant-color-error, #ff4d4f);
+
+        &:focus-within {
+            box-shadow: 0 0 0 2px
+                color-mix(in srgb, var(--ant-color-error, #ff4d4f) 20%, transparent);
+        }
+    }
+
+    &--status-warning {
+        border-color: var(--ant-color-warning, #faad14);
+
+        &:focus-within {
+            box-shadow: 0 0 0 2px
+                color-mix(in srgb, var(--ant-color-warning, #faad14) 20%, transparent);
+        }
+    }
+
+    &-block-handle {
+        position: absolute;
+        left: 2px;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 22px;
+        padding: 0;
+        border: none;
+        border-radius: 4px;
+        background: transparent;
+        color: var(--tiptap-text-secondary);
+        font-size: 12px;
+        cursor: grab;
+
+        &:hover {
+            background: var(--ant-color-fill-secondary);
+            color: var(--tiptap-text);
+        }
+    }
+
+    &-block-drop-indicator {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        height: 2px;
+        z-index: 10;
+        background: var(--ant-color-primary);
+        pointer-events: none;
     }
 
     &-content {

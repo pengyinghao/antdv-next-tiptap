@@ -1,17 +1,20 @@
 <script lang="ts" setup>
 import type { Editor } from '@tiptap/vue-3'
 
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 
 import ImageLineIcon from '@/assets/icons/ri--image-line.svg'
 import { useLocale } from '@/composables/useLocale'
 
+import { editableKey } from '../injectionKeys'
 import ToolbarButtonView from '../toolbarButton.vue'
 import ImageModal, { type ImageFormData } from './imageModal.vue'
 
 const props = defineProps<{ editor?: Editor }>()
 
 const { t } = useLocale()
+const editable = inject(editableKey, ref(true))
+const isEditable = computed(() => editable.value && (props.editor?.isEditable ?? true))
 
 const modalOpen = ref(false)
 const menuOpen = ref(false)
@@ -47,9 +50,15 @@ const handleConfirm = (data: ImageFormData) => {
     <a-dropdown
         :trigger="['click']"
         placement="bottomLeft"
+        :disabled="!isEditable"
         @open-change="(v: boolean) => (menuOpen = v)"
     >
-        <ToolbarButtonView :label="t('insertImage')" has-popup :expanded="menuOpen">
+        <ToolbarButtonView
+            :label="t('insertImage')"
+            has-popup
+            :expanded="menuOpen"
+            :disabled="!isEditable"
+        >
             <ImageLineIcon />
         </ToolbarButtonView>
         <template #popupRender>

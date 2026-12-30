@@ -94,11 +94,14 @@ const content = ref('<h2>欢迎使用 Antdv Next Tiptap</h2><p>开始编辑内�
 
 ### 子路径导出
 
-除主入口外，语言包也可以单独引入（避免把编辑器本体一起带进来做按需代码分割）：
+除主入口外，语言包、轻量核心壳与单个插件集也可以单独引入，便于按需代码分割与 Tree-shaking：
 
 ```ts
 import { zhCN, enUS, mergeLocale } from 'antdv-next-tiptap/locales'
 import type { LocaleMessages, LocaleOverride } from 'antdv-next-tiptap/locales'
+
+import { AEditorCore } from 'antdv-next-tiptap/core'
+import { boldPlugin, italicPlugin, linkPlugin } from 'antdv-next-tiptap/plugins'
 ```
 
 `package.json` 里为每个子入口同时声明 `import` 与 `types`，`pnpm check:dist` 会校验它们指向的文件存在。
@@ -131,7 +134,17 @@ const content = ref('')
 | `maxHeight`       | `number`                                | `undefined` | 内容区域最大高度（px），超出后内容区滚动                      |
 | `placeholder`     | `string`                                | `undefined` | 空内容占位提示；不传则不启用 Placeholder 扩展                |
 | `autofocus`       | `boolean \| FocusPosition`             | `false`     | 挂载后自动聚焦，`true` 聚焦到文末，也可传 `'start'` / `'end'` 等 |
-| `bubbleMenu`      | `boolean`                               | `true`      | 是否显示选区浮动工具栏                                       |
+| `bubbleMenu`      | `boolean \| BubbleMenuItemName[]`       | `true`      | 是否显示选区浮动工具栏；传数组可自定义按钮项与顺序           |
+| `headingLevels`   | `Array<1 \| 2 \| 3 \| 4 \| 5 \| 6>`     | `[1,2,3,4,5]` | 标题扩展启用的级别                                         |
+| `fontFamilies`    | `FontOption[]`                          | `undefined` | 自定义字体下拉选项列表                                       |
+| `fontSizes`       | `Array<string \| FontOption>`           | `undefined` | 自定义字号下拉选项列表                                       |
+| `colorPresets`    | `string[] \| ColorPresetGroup[]`        | `undefined` | 自定义颜色选择器预设列表                                     |
+| `imagePreview`    | `boolean`                               | `true`      | 是否允许双击图片预览大图                                     |
+| `printPreserveColors` | `boolean`                           | `false`     | 打印时是否保留文字颜色与背景高亮                             |
+| `stickyToolbar`   | `boolean \| number`                     | `false`     | 工具栏是否吸顶（传数字为顶部偏移 px）                        |
+| `toolbarCollapse` | `boolean`                               | `false`     | 窄屏下是否自动将溢出工具栏项折叠进「更多」菜单               |
+| `status`          | `'' \| 'error' \| 'warning'`            | `undefined` | 表单校验状态样式高亮（支持 Antdv Form 自动注入）             |
+| `showOutline`     | `boolean`                               | `false`     | 是否在编辑器右侧展示标题大纲目录                             |
 | `appWrapper`      | `boolean`                               | `true`      | 是否用 `a-app` 包一层；宿主已有 `a-app` 时传 `false` 避免嵌套 |
 | `tooltipDelay`    | `number`                                | `0.5`       | 工具栏 / 浮层 tooltip 的进入延迟（秒）；传 `0` 表示立即显示（离开延迟固定 0.1s） |
 | `theme`           | `'light' \| 'dark' \| 'auto'`          | `'auto'`    | 主题模式；`auto` 跟随 ConfigProvider（`darkAlgorithm`）并兼容 `html.dark` |
@@ -144,12 +157,17 @@ const content = ref('')
 | `maxImageSize`    | `number`                                | `10485760`（10MB） | 图片单文件体积上限（字节），超限 `a-message.error` 提示 |
 | `maxVideoSize`    | `number`                                | `104857600`（100MB） | 视频单文件体积上限（字节），超限 `a-message.error` 提示 |
 | `wordCount`       | `true \| number`                        | `undefined` | 字符计数；传入数字时同时限制最大字符数                       |
+| `updateDebounce`  | `number`                                | `0`         | `v-model` / `change` 序列化防抖延迟（ms），失焦时自动 flush  |
 | `plugins`         | `EditorPlugin[]`                        | `[]`        | 额外注入的插件（扩展 + 工具栏），追加到内置插件之后          |
 | `extensions`      | `AnyExtension[]`                        | `[]`        | 额外注入的 Tiptap 扩展，只加能力不加工具栏按钮               |
 | `toolbar`         | `ToolbarItem[] \| false`               | `undefined` | 传数组替换内置工具栏，传 `false` 隐藏工具栏                  |
 
 ```ts
-type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<string>
+type UploadFn = (
+    file: File,
+    onProgress: (percent: number) => void,
+    signal?: AbortSignal
+) => Promise<string>
 ```
 
 以上 props 都支持运行时修改，无需重新挂载：
@@ -215,6 +233,7 @@ type UploadFn = (file: File, onProgress: (percent: number) => void) => Promise<s
 | `isEmpty`      | `() => boolean`                       | 内容是否为空                                  |
 | `focus`        | `(position?: FocusPosition) => void`  | 聚焦编辑器，可传入位置                       |
 | `clearContent` | `(emitUpdate?: boolean) => void`      | 清空内容，默认触发一次 update（同步 v-model） |
+| `getOutline`   | `() => OutlineItem[]`                 | 提取当前文档标题大纲（层级、文本、位置）      |
 
 ```vue
 <template>
@@ -261,6 +280,8 @@ const handleSubmit = async () => {
 | `italic`         | 斜体                 |
 | `underline`      | 下划线               |
 | `strike`         | 删除线               |
+| `superscript`    | 上标                 |
+| `subscript`      | 下标                 |
 | `code`           | 行内代码             |
 | `codeBlock`      | 代码块，支持语法高亮 |
 | `blockquote`     | 引用块               |
@@ -269,6 +290,7 @@ const handleSubmit = async () => {
 | `taskList`       | 任务清单             |
 | `list`           | 列表工具入口         |
 | `textAlign`      | 文本对齐             |
+| `indent`         | 缩进 / 减少缩进      |
 | `horizontalRule` | 分割线               |
 | `clearFormat`    | 清除格式             |
 | `color`          | 文字颜色             |
@@ -282,6 +304,7 @@ const handleSubmit = async () => {
 | `fontFamily`     | 字体                 |
 | `fontSize`       | 字号                 |
 | `searchAndReplace` | 查找替换（`Ctrl/Cmd+F` 打开面板，支持上一个/下一个/替换/全部替换） |
+| `blockHandle`    | 块级拖动把手（重排顶层块） |
 | `print`          | 打印（复用宿主样式 + `@media print`，打印结束后自动清理临时节点） |
 | `fullscreen`     | 全屏模式             |
 

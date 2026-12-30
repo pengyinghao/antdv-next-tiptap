@@ -3,9 +3,14 @@ export default {
     wordCount: 'Characters: ',
 
     // headingSelect.vue
+    heading: 'Heading',
+    paragraph: 'Paragraph',
     heading1: 'Heading 1',
     heading2: 'Heading 2',
     heading3: 'Heading 3',
+    heading4: 'Heading 4',
+    heading5: 'Heading 5',
+    heading6: 'Heading 6',
 
     // textBubbleMenu.vue / toolbar extensions
     bold: 'Bold',
@@ -46,6 +51,7 @@ export default {
     insertTable: 'Insert table',
 
     // listSelect.vue
+    list: 'List',
     listBullet: 'Bulleted list',
     listOrdered: 'Numbered list',
     listTask: 'Task list',
@@ -113,14 +119,22 @@ export default {
     replaceOne: 'Replace',
     replaceAll: 'Replace all',
     noMatch: 'No results',
+    matchCase: 'Match case',
+    matchWholeWord: 'Match whole word',
 
     // linkButton.vue
     link: 'Link',
     insertLink: 'Insert link',
+    linkText: 'Link text',
+    linkTextPlaceholder: 'Optional, defaults to the URL',
     linkUrl: 'URL',
     linkUrlRequired: 'Please enter a URL',
+    invalidUrl: 'Please enter a valid safe URL',
     openInNewTab: 'Open in new tab',
     removeLink: 'Remove link',
+    openLink: 'Open link',
+    copyLink: 'Copy link',
+    linkCopied: 'Link copied',
 
     // fullscreenButton.vue
     fullscreen: 'Fullscreen',
@@ -140,6 +154,24 @@ export default {
     videoUploadFailed: 'Video upload failed',
     videoUploadUnavailable: 'No video upload handler configured',
     imageUploadFailed: 'Image upload failed',
+    retryUpload: 'Retry',
+    cancelUpload: 'Cancel',
+
+    // codeBlockView.vue
+    codeBlockLanguage: 'Language',
+    plainText: 'Plain text',
+    copyCode: 'Copy code',
+    copied: 'Copied',
+
+    // toolbar layout / outline / blockHandle / superSub / indent
+    moreTools: 'More tools',
+    dragBlock: 'Drag to reorder block',
+    outline: 'Outline',
+    outlineEmpty: 'No headings yet',
+    superscript: 'Superscript',
+    subscript: 'Subscript',
+    indent: 'Increase indent',
+    outdent: 'Decrease indent',
 
     // videoUploadView.vue
     videoUploadTitle: 'Click or drag a file here to upload',

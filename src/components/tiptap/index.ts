@@ -2,7 +2,11 @@ import AEditor from './src/tiptap.vue'
 export { AEditor }
 export type {
     AEditorExpose,
+    BubbleMenuItemName,
+    ColorPresetGroup,
     EditorProps,
+    FontOption,
+    OutlineItem,
     OutputFormat,
     PluginName,
     UploadFn

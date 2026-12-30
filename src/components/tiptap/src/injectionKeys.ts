@@ -14,3 +14,16 @@ export const editableKey: InjectionKey<Ref<boolean>> = Symbol('editable')
 /** 图片 / 视频单文件体积上限（字节） */
 export const maxImageSizeKey: InjectionKey<Ref<number>> = Symbol('maxImageSize')
 export const maxVideoSizeKey: InjectionKey<Ref<number>> = Symbol('maxVideoSize')
+
+/** 自定义字体 / 字号 / 颜色预设 / 标题级别 / 图片预览 */
+export const fontFamiliesKey: InjectionKey<Ref<import('./tiptapProps').FontOption[] | undefined>> =
+    Symbol('fontFamilies')
+export const fontSizesKey: InjectionKey<
+    Ref<Array<string | import('./tiptapProps').FontOption> | undefined>
+> = Symbol('fontSizes')
+export const colorPresetsKey: InjectionKey<
+    Ref<string[] | import('./tiptapProps').ColorPresetGroup[] | undefined>
+> = Symbol('colorPresets')
+export const headingLevelsKey: InjectionKey<Ref<Array<1 | 2 | 3 | 4 | 5 | 6>>> =
+    Symbol('headingLevels')
+export const imagePreviewKey: InjectionKey<Ref<boolean>> = Symbol('imagePreview')

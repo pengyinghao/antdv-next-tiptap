@@ -16,7 +16,8 @@ const props = defineProps(nodeViewProps)
 
 const { t } = useLocale()
 const tooltipDelay = useTooltipDelay()
-const editable = inject(editableKey)
+const editable = inject(editableKey, ref(true))
+const isEditable = computed(() => editable.value && props.editor.isEditable)
 const modalOpen = ref(false)
 
 const initialValues = computed<Partial<VideoFormData>>(() => ({
@@ -63,8 +64,8 @@ const handleConfirm = (data: VideoFormData) => {
 <template>
     <NodeViewWrapper class="video-view">
         <!-- 移动端没有 hover，编辑/删除面板用 click 触发 -->
-        <a-popover trigger="click" :arrow="false" placement="top">
-            <template v-if="editable" #content>
+        <a-popover v-if="isEditable" trigger="click" :arrow="false" placement="top">
+            <template #content>
                 <div class="video-toolbar">
                     <a-tooltip
                         :mouse-enter-delay="tooltipDelay"
@@ -115,6 +116,16 @@ const handleConfirm = (data: VideoFormData) => {
                 />
             </div>
         </a-popover>
+        <div v-else class="video-view__body video-view__body--readonly">
+            <video
+                :src="node.attrs.src"
+                :style="videoStyle"
+                :controls="node.attrs.controls"
+                :autoplay="node.attrs.autoplay"
+                :muted="node.attrs.muted"
+                :loop="node.attrs.loop"
+            />
+        </div>
 
         <VideoModal
             v-model:open="modalOpen"
@@ -132,6 +143,10 @@ const handleConfirm = (data: VideoFormData) => {
     &__body {
         @apply inline-block cursor-pointer box-border rounded-4px;
         outline: none;
+
+        &--readonly {
+            @apply cursor-default;
+        }
 
         video {
             @apply block rounded-4px max-w-100%;

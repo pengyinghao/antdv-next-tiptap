@@ -27,3 +27,23 @@ export const normalizeToolbarItems = (items: ToolbarItem[]): ToolbarItem[] => {
 
     return result
 }
+
+const itemIds = new WeakMap<object, number>()
+let nextItemId = 0
+
+const getObjectId = (obj: object): number => {
+    let id = itemIds.get(obj)
+    if (id === undefined) {
+        id = ++nextItemId
+        itemIds.set(obj, id)
+    }
+    return id
+}
+
+/** 为工具栏项分配稳定 key，避免动态切换插件时按数组下标复用导致状态错位 */
+export const getToolbarItemKey = (item: ToolbarItem, prevKey = 'start'): string => {
+    if ('key' in item && item.key) return item.key
+    if ('divider' in item) return `divider:${prevKey}`
+    if ('type' in item) return `comp:${getObjectId(item)}`
+    return `btn:${item.title}:${getObjectId(item)}`
+}

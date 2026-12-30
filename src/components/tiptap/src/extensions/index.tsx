@@ -3,6 +3,7 @@ import type { EditorPlugin } from './types'
 import ListSelect from '../commands/listSelect.vue'
 import SearchButton from '../commands/searchButton.vue'
 import { basePlugin } from './base'
+import { blockHandlePlugin } from './blockHandle'
 import { blockquotePlugin } from './blockquote'
 import { boldPlugin } from './bold'
 import { bulletListPlugin } from './bulletList'
@@ -17,12 +18,15 @@ import { headingPlugin } from './heading.tsx'
 import { highlightPlugin } from './highlight.tsx'
 import { horizontalRulePlugin } from './horizontalRule'
 import { imagePlugin } from './image.tsx'
+import { indentPlugin } from './indent'
 import { italicPlugin } from './italic'
 import { linkPlugin } from './link.tsx'
 import { orderedListPlugin } from './orderedList'
 import { printPlugin } from './print'
 import { SearchAndReplace } from './searchAndReplace'
 import { strikePlugin } from './strike'
+import { subscriptPlugin } from './subscript'
+import { superscriptPlugin } from './superscript'
 import { tablePlugin } from './table.tsx'
 import { taskListPlugin } from './taskList'
 import { textAlignPlugin } from './textAlign'
@@ -76,6 +80,9 @@ export const defaultPlugins: EditorPlugin[] = [
     underlinePlugin,
     // 删除线
     strikePlugin,
+    // 上下标
+    superscriptPlugin,
+    subscriptPlugin,
 
     // 文本颜色
     colorPlugin,
@@ -86,6 +93,8 @@ export const defaultPlugins: EditorPlugin[] = [
 
     // 文本对齐方式
     textAlignPlugin,
+    // 缩进 / 减少缩进
+    indentPlugin,
 
     // 有序、无序、任务 列表
     bulletListPlugin,
@@ -118,6 +127,8 @@ export const defaultPlugins: EditorPlugin[] = [
     // 查找替换
     searchPlugin,
 
+    // 块级拖动把手
+    blockHandlePlugin,
     // 打印
     printPlugin,
     // 全屏、退出全屏
