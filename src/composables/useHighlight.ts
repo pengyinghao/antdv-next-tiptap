@@ -37,12 +37,37 @@ const readCssVariable = (element: HTMLElement | null | undefined, name: string) 
     return window.getComputedStyle(element).getPropertyValue(name).trim()
 }
 
+interface HighlighterEntry {
+    target?: Ref<HTMLElement | null | undefined>
+    isDark: Ref<boolean>
+    enabled?: Ref<boolean>
+}
+
 let link: HTMLLinkElement | null = null
 let observer: MutationObserver | null = null
-let refCount = 0
 let currentHref = ''
+const entries = new Set<HighlighterEntry>()
 
 const isClient = () => typeof document !== 'undefined' && !!document.head
+
+const getActiveEntries = () => Array.from(entries).filter((entry) => entry.enabled?.value !== false)
+
+const ensureLink = () => {
+    if (!isClient()) return
+    if (!link) {
+        link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.dataset.tiptapHighlight = 'true'
+        document.head.appendChild(link)
+        currentHref = ''
+    }
+}
+
+const removeLink = () => {
+    link?.remove()
+    link = null
+    currentHref = ''
+}
 
 const applyTheme = (element: HTMLElement | null | undefined, dark: boolean) => {
     if (!isClient() || !link) return
@@ -56,38 +81,48 @@ const applyTheme = (element: HTMLElement | null | undefined, dark: boolean) => {
     link.href = href
 }
 
-const acquire = () => {
+/** 由活跃实例列表驱动主题同步：有 target 的实例完全信任其 useThemeMode().isDark，不再盲读 html.dark */
+const syncAll = () => {
     if (!isClient()) return
-    if (!link) {
-        link = document.createElement('link')
-        link.rel = 'stylesheet'
-        link.dataset.tiptapHighlight = 'true'
-        document.head.appendChild(link)
-        currentHref = ''
+    const active = getActiveEntries()
+    if (!active.length) {
+        removeLink()
+        return
     }
-    refCount += 1
-
-    if (!observer) {
-        // 变量可能挂在 html / body 的 class 上（例如主题切换），统一监听 class 变化
-        observer = new MutationObserver(() => {
-            if (typeof document === 'undefined') return
-            const element = document.querySelector<HTMLElement>('.editor')
-            const dark = document.documentElement.classList.contains('dark')
-            applyTheme(element, dark)
-        })
-        observer.observe(document.documentElement, { attributeFilter: ['class'] })
-    }
+    ensureLink()
+    const current = active[active.length - 1]!
+    const dark = current.target
+        ? current.isDark.value
+        : current.isDark.value || document.documentElement.classList.contains('dark')
+    applyTheme(current.target?.value, dark)
 }
 
-const release = () => {
-    refCount = Math.max(0, refCount - 1)
-    if (refCount > 0) return
+const ensureObserver = () => {
+    if (!isClient() || observer) return
+    // 仅在存在无 target 的独立调用或 CSS 变量依赖 ancestor class 时重新同步
+    observer = new MutationObserver(() => {
+        if (typeof document === 'undefined') return
+        syncAll()
+    })
+    observer.observe(document.documentElement, { attributeFilter: ['class'] })
+}
 
-    observer?.disconnect()
-    observer = null
-    link?.remove()
-    link = null
-    currentHref = ''
+const registerEntry = (entry: HighlighterEntry) => {
+    if (!isClient()) return
+    entries.add(entry)
+    ensureObserver()
+    syncAll()
+}
+
+const unregisterEntry = (entry: HighlighterEntry) => {
+    entries.delete(entry)
+    if (entries.size === 0) {
+        observer?.disconnect()
+        observer = null
+        removeLink()
+        return
+    }
+    syncAll()
 }
 
 export interface UseHighlighterOptions {
@@ -95,17 +130,20 @@ export interface UseHighlighterOptions {
     target?: Ref<HTMLElement | null | undefined>
     /** 当前是否深色（由 useThemeMode 提供，跟随 ConfigProvider / html.dark） */
     isDark: Ref<boolean>
+    /** 是否启用高亮样式注入（例如 codeBlock 被禁用时传 false） */
+    enabled?: Ref<boolean>
 }
 
 export function useHighlighter(options: UseHighlighterOptions) {
-    const sync = () => applyTheme(options.target?.value, options.isDark.value)
+    const entry: HighlighterEntry = {
+        target: options.target,
+        isDark: options.isDark,
+        enabled: options.enabled
+    }
 
-    onMounted(() => {
-        acquire()
-        sync()
-    })
+    onMounted(() => registerEntry(entry))
 
-    watch(() => options.isDark.value, sync)
+    watch([() => options.isDark.value, () => options.enabled?.value], syncAll)
 
-    onUnmounted(release)
+    onUnmounted(() => unregisterEntry(entry))
 }
