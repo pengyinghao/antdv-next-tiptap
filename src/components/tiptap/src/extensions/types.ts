@@ -4,6 +4,8 @@ import type { VNode } from 'vue'
 import type { PluginName } from '../tiptapProps'
 
 export interface ToolbarButton {
+    /** 可选稳定 key（用于工具栏 v-for 复用） */
+    key?: string
     /** 图标 */
     icon: string
     /** 标题 */
@@ -16,15 +18,19 @@ export interface ToolbarButton {
     isActive?: (editor: Editor) => boolean
     /** 是否禁用 */
     isDisabled?: (editor: Editor) => boolean
+    /** 只读模式下是否仍允许点击（例如打印） */
+    allowInReadonly?: boolean
 }
 
 export interface ToolbarComponent {
+    /** 可选稳定 key（用于工具栏 v-for 复用） */
+    key?: string
     type: 'component'
     /** 自定义渲染 */
     render: (editor: Editor) => VNode
 }
 
-export type ToolbarItem = { divider: true } | ToolbarButton | ToolbarComponent
+export type ToolbarItem = { divider: true; key?: string } | ToolbarButton | ToolbarComponent
 
 export interface EditorPlugin {
     /** 插件唯一标识，用于 disabledPlugins 过滤 */

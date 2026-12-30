@@ -102,19 +102,37 @@ const actions = computed(() => [
     }
 ])
 
-// mousedown 时提前判断是否点在单元格外，避免 ProseMirror 表格插件
-// 将选区短暂归位到第一单元格导致工具栏闪烁
-const clickedInsideCell = ref(false)
+// 编辑器内点击表格外且非工具栏区域时才隐藏表格浮层，
+// 避免键盘导航进入表格、刚插入表格或点击行高输入框时浮层误关/不弹出
+const clickedOutsideTable = ref(false)
 
 const onMousedown = (e: MouseEvent) => {
-    clickedInsideCell.value = !!(e.target as HTMLElement).closest('td, th')
+    const target = e.target as HTMLElement | null
+    if (!target) return
+    if (target.closest('.table-toolbar') || target.closest('td, th')) {
+        clickedOutsideTable.value = false
+        return
+    }
+    if (target.closest('.ProseMirror')) {
+        clickedOutsideTable.value = true
+    }
 }
 
-onMounted(() => document.addEventListener('mousedown', onMousedown))
-onUnmounted(() => document.removeEventListener('mousedown', onMousedown))
+const onKeydown = () => {
+    clickedOutsideTable.value = false
+}
+
+onMounted(() => {
+    document.addEventListener('mousedown', onMousedown, true)
+    document.addEventListener('keydown', onKeydown)
+})
+onUnmounted(() => {
+    document.removeEventListener('mousedown', onMousedown, true)
+    document.removeEventListener('keydown', onKeydown)
+})
 
 const shouldShow: BubbleMenuShouldShow = ({ state }) =>
-    clickedInsideCell.value && isInsideTable(state)
+    props.editor.isEditable && !clickedOutsideTable.value && isInsideTable(state)
 
 const rowHeight = ref<number | null>(null)
 

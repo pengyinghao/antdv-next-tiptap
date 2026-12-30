@@ -99,10 +99,13 @@ export default defineConfig({
         outDir: 'dist',
         lib: {
             // 两个入口：主入口 + /locales 子路径（样式仍只从主入口产出 index.css）
-            entry: {
-                index: fileURLToPath(new URL('./src/components/index.ts', import.meta.url)),
-                locales: fileURLToPath(new URL('./src/locales/index.ts', import.meta.url))
-            },
+        entry: {
+            // 主入口 + /core + /plugins + /locales 子路径（样式仍只从主入口产出 index.css）
+            index: fileURLToPath(new URL('./src/components/index.ts', import.meta.url)),
+            core: fileURLToPath(new URL('./src/components/core.ts', import.meta.url)),
+            plugins: fileURLToPath(new URL('./src/components/plugins.ts', import.meta.url)),
+            locales: fileURLToPath(new URL('./src/locales/index.ts', import.meta.url))
+        },
             formats: ['es'],
             fileName: (_format, entryName) => `${entryName}.mjs`
         },
@@ -110,7 +113,7 @@ export default defineConfig({
             checks: {
                 pluginTimings: false
             },
-            external: ['vue', 'antdv-next', /^@tiptap\//],
+            external: ['vue', /^antdv-next(\/|$)/, /^@tiptap\//],
             output: {
                 assetFileNames: 'index.[ext]'
             }

@@ -6,7 +6,7 @@
  * 上传完成后，该节点会被替换为真实的视频节点
  */
 import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
-import { inject, ref } from 'vue'
+import { inject, onBeforeUnmount, ref } from 'vue'
 
 import DeleteBinLine from '@/assets/icons/ri--delete-bin-line.svg'
 import VideoLineIcon from '@/assets/icons/ri--video-line.svg'
@@ -29,17 +29,20 @@ const maxVideoSize = inject(maxVideoSizeKey, ref(MAX_VIDEO_SIZE))
 const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-msvideo']
 const ALLOWED_VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mov', '.avi', '.mkv']
 
-// 上传状态与流程统一走 useUpload（校验 / 进度 / 失败提示）
-const { uploading, progress, validate, perform } = useUpload({
+// 上传状态与流程统一走 useUpload（校验 / 并发队列 / 进度 / 失败重试 / 取消）
+// 文案传 getter 以响应运行时 locale 切换
+const { uploading, progress, failed, validate, perform, abort, retry } = useUpload({
     upload: uploadVideo,
     allowedTypes: ALLOWED_VIDEO_TYPES,
     allowedExtensions: ALLOWED_VIDEO_EXTENSIONS,
     maxSize: maxVideoSize,
-    invalidTypeMessage: t('uploadTypeNotAllowed'),
+    invalidTypeMessage: () => t('uploadTypeNotAllowed'),
     tooLargeMessage: (max) => `${t('uploadFileTooLarge')}（${toMB(max)}）`,
-    unavailableMessage: t('videoUploadUnavailable'),
-    failedMessage: t('videoUploadFailed')
+    unavailableMessage: () => t('videoUploadUnavailable'),
+    failedMessage: () => t('videoUploadFailed')
 })
+
+let isUnmounted = false
 
 /** a-upload-dragger 的 before-upload */
 const beforeUpload = (file: File) => validate(file)
@@ -49,21 +52,37 @@ const beforeUpload = (file: File) => validate(file)
  * @param src - 视频地址
  */
 const replaceWithVideo = (src: string) => {
+    if (isUnmounted || !props.editor || props.editor.isDestroyed) return
     const pos = props.getPos()
-    if (typeof pos !== 'number' || !props.editor) return
+    if (typeof pos !== 'number') return
     // 注意：节点名是 nativeVideo（见 extensions/videoNode.ts），不是 video
     const { state, view } = props.editor
+    const current = state.doc.nodeAt(pos)
+    // 上传过程中占位节点可能已被删除或替换，避免误替换其他节点
+    if (!current || current.type.name !== 'videoUpload') return
     const videoType = state.schema.nodes['nativeVideo']
     if (!videoType) return
-    // 用当前 doc 里的节点长度，而不是 props.node.nodeSize：节点视图可能持有旧快照
-    const nodeSize = state.doc.nodeAt(pos)?.nodeSize ?? props.node.nodeSize
-    view.dispatch(state.tr.replaceWith(pos, pos + nodeSize, videoType.create({ src })))
+    view.dispatch(state.tr.replaceWith(pos, pos + current.nodeSize, videoType.create({ src })))
 }
 
 /** 上传成功后把占位节点替换成视频节点；失败由 useUpload 负责提示 */
 const startUpload = async (file: File, hooks: UploadHooks = {}) => {
     const src = await perform(file, hooks)
     if (src) replaceWithVideo(src)
+}
+
+const handleRetry = async () => {
+    const src = await retry()
+    if (src) replaceWithVideo(src)
+}
+
+const handleCancel = () => {
+    abort()
+}
+
+const handleDelete = () => {
+    abort()
+    props.deleteNode()
 }
 
 /** 供 a-upload-dragger 的 custom-request 使用 */
@@ -74,6 +93,11 @@ const handleCustomUpload = (options: any) => {
         onError: (error) => options.onError?.(error)
     })
 }
+
+onBeforeUnmount(() => {
+    isUnmounted = true
+    abort()
+})
 </script>
 
 <template>
@@ -94,15 +118,41 @@ const handleCustomUpload = (options: any) => {
                     <p class="upload-title">{{ t('videoUploadTitle') }}</p>
                     <p v-if="uploading" class="upload-hint">
                         <a-progress :percent="progress" size="small" />
+                        <a-button
+                            size="small"
+                            type="link"
+                            class="upload-action-btn"
+                            @click.stop="handleCancel"
+                        >
+                            {{ t('cancelUpload') }}
+                        </a-button>
+                    </p>
+                    <p v-else-if="failed" class="upload-hint">
+                        <span class="upload-error">{{ t('videoUploadFailed') }}</span>
+                        <a-button
+                            size="small"
+                            type="link"
+                            class="upload-action-btn"
+                            @click.stop="handleRetry"
+                        >
+                            {{ t('retryUpload') }}
+                        </a-button>
                     </p>
                     <p v-else class="upload-hint">{{ t('videoUploadHint') }}</p>
                 </div>
             </a-upload-dragger>
-            <!-- 删除按钮 -->
+            <!-- 删除按钮（真实 button + 暗色主题变量适配） -->
             <div class="upload-toolbar">
-                <div class="toolbar-btn" @click.stop="deleteNode()">
+                <button
+                    type="button"
+                    class="upload-delete-btn"
+                    :aria-label="t('delete')"
+                    @click.stop="handleDelete"
+                    @keydown.enter.prevent="handleDelete"
+                    @keydown.space.prevent="handleDelete"
+                >
                     <DeleteBinLine />
-                </div>
+                </button>
             </div>
         </div>
     </NodeViewWrapper>
@@ -124,14 +174,30 @@ const handleCustomUpload = (options: any) => {
 .upload-toolbar {
     @apply absolute top-0 right-0 flex;
     transform: translate(30%, -30%);
+}
 
-    .toolbar-btn {
-        @apply w-24px h-24px flex-center rounded-full bg-white shadow-md cursor-pointer;
+.upload-delete-btn {
+    @apply w-24px h-24px flex-center rounded-full shadow-md cursor-pointer p-0;
+    background: var(--ant-color-bg-elevated, var(--tiptap-bg));
+    border: 1px solid var(--tiptap-border);
+    color: var(--tiptap-text-secondary);
 
-        svg {
-            @apply w-14px h-14px text-gray hover:c-red;
-        }
+    &:hover {
+        color: var(--ant-color-error);
+        border-color: var(--ant-color-error);
     }
+
+    svg {
+        @apply w-14px h-14px;
+    }
+}
+
+.upload-action-btn {
+    @apply ml-4px px-4px;
+}
+
+.upload-error {
+    color: var(--ant-color-error);
 }
 
 .upload-inner {

@@ -3,9 +3,14 @@ export default {
     wordCount: '输入字符数：',
 
     // headingSelect.vue
+    heading: '标题',
+    paragraph: '正文',
     heading1: '标题 1',
     heading2: '标题 2',
     heading3: '标题 3',
+    heading4: '标题 4',
+    heading5: '标题 5',
+    heading6: '标题 6',
 
     // textBubbleMenu.vue / toolbar extensions
     bold: '加粗',
@@ -46,6 +51,7 @@ export default {
     insertTable: '插入表格',
 
     // listSelect.vue
+    list: '列表',
     listBullet: '无序列表',
     listOrdered: '有序列表',
     listTask: '任务列表',
@@ -113,14 +119,22 @@ export default {
     replaceOne: '替换',
     replaceAll: '全部替换',
     noMatch: '无匹配',
+    matchCase: '区分大小写',
+    matchWholeWord: '全词匹配',
 
     // linkButton.vue
     link: '链接',
     insertLink: '插入链接',
+    linkText: '链接文本',
+    linkTextPlaceholder: '可选，默认使用链接地址',
     linkUrl: '链接地址',
     linkUrlRequired: '请输入链接地址',
+    invalidUrl: '请输入合法的安全链接地址',
     openInNewTab: '在新标签页中打开',
     removeLink: '移除链接',
+    openLink: '打开链接',
+    copyLink: '复制链接',
+    linkCopied: '链接已复制',
 
     // fullscreenButton.vue
     fullscreen: '全屏',
@@ -140,6 +154,24 @@ export default {
     videoUploadFailed: '视频上传失败',
     videoUploadUnavailable: '未配置视频上传函数',
     imageUploadFailed: '图片上传失败',
+    retryUpload: '重试',
+    cancelUpload: '取消',
+
+    // codeBlockView.vue
+    codeBlockLanguage: '代码语言',
+    plainText: '纯文本',
+    copyCode: '复制代码',
+    copied: '已复制',
+
+    // toolbar layout / outline / blockHandle / superSub / indent
+    moreTools: '更多工具',
+    dragBlock: '拖动调整块顺序',
+    outline: '大纲',
+    outlineEmpty: '暂无标题',
+    superscript: '上标',
+    subscript: '下标',
+    indent: '增加缩进',
+    outdent: '减少缩进',
 
     // videoUploadView.vue
     videoUploadTitle: '点击或拖动文件到此区域上传',

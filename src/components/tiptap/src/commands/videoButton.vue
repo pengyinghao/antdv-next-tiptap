@@ -6,13 +6,15 @@ import { computed, inject, ref } from 'vue'
 import VideoLineIcon from '@/assets/icons/ri--video-line.svg'
 import { useLocale } from '@/composables/useLocale'
 
-import { uploadVideoKey } from '../injectionKeys'
+import { editableKey, uploadVideoKey } from '../injectionKeys'
 import ToolbarButtonView from '../toolbarButton.vue'
 import VideoModal, { type VideoFormData } from './videoModal.vue'
 
 const props = defineProps<{ editor?: Editor }>()
 
 const { t } = useLocale()
+const editable = inject(editableKey, ref(true))
+const isEditable = computed(() => editable.value && (props.editor?.isEditable ?? true))
 
 // 未配置 uploadVideo 时不展示「本地上传」入口（README / tiptapProps 的约定）
 const uploadVideo = inject(uploadVideoKey, undefined)
@@ -40,9 +42,15 @@ const handleConfirm = (data: VideoFormData) => {
     <a-dropdown
         :trigger="['click']"
         placement="bottomLeft"
+        :disabled="!isEditable"
         @open-change="(v: boolean) => (menuOpen = v)"
     >
-        <ToolbarButtonView :label="t('insertVideo')" has-popup :expanded="menuOpen">
+        <ToolbarButtonView
+            :label="t('insertVideo')"
+            has-popup
+            :expanded="menuOpen"
+            :disabled="!isEditable"
+        >
             <VideoLineIcon />
         </ToolbarButtonView>
         <template #popupRender>

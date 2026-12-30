@@ -1,17 +1,33 @@
 <script lang="ts" setup>
 import type { Editor } from '@tiptap/vue-3'
 
+import { computed, inject, ref } from 'vue'
+
 import { useLocale } from '@/composables/useLocale'
+
+import { editableKey, fontSizesKey } from '../injectionKeys'
 
 const props = defineProps<{ editor?: Editor }>()
 
 const { t } = useLocale()
+const editable = inject(editableKey, ref(true))
+const customSizes = inject(fontSizesKey, ref(undefined))
+const isEditable = computed(() => editable.value && (props.editor?.isEditable ?? true))
 
-/** 字号选项 - 从12px到48px的常用字号 */
-const SIZE_OPTIONS = ['12', '14', '16', '18', '20', '24', '28', '32', '36', '48'].map((s) => ({
-    label: s,
-    value: `${s}px`
-}))
+const DEFAULT_SIZE_OPTIONS = ['12', '14', '16', '18', '20', '24', '28', '32', '36', '48'].map(
+    (s) => ({
+        label: s,
+        value: `${s}px`
+    })
+)
+
+/** 字号选项 - 支持宿主通过 fontSizes prop 自定义 */
+const SIZE_OPTIONS = computed(() => {
+    if (!customSizes.value?.length) return DEFAULT_SIZE_OPTIONS
+    return customSizes.value.map((item) =>
+        typeof item === 'string' ? { label: item.replace(/px$/i, ''), value: item } : item
+    )
+})
 
 const currentSize = computed(() =>
     props.editor
@@ -35,6 +51,8 @@ const applySize = (value: string | undefined) => {
         :value="currentSize"
         :options="SIZE_OPTIONS"
         :placeholder="t('fontSizePlaceholder')"
+        :aria-label="t('fontSizePlaceholder')"
+        :disabled="!isEditable"
         style="width: 72px"
         allow-clear
         @change="applySize"

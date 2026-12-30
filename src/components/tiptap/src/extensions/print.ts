@@ -15,7 +15,14 @@ import type { EditorPlugin } from './types'
 const PRINT_ROOT_CLASS = 'antdv-tiptap-print-root'
 const PRINT_STYLE_ID = 'antdv-tiptap-print-style'
 
-const PRINT_CSS = `
+export interface PrintOptions {
+    /** 打印时是否保留文字颜色与背景高亮（默认 false，强制黑字打印） */
+    preserveColors?: boolean
+    /** 等待图片加载的超时毫秒数（默认 5000） */
+    imageTimeout?: number
+}
+
+const buildPrintCss = (preserveColors: boolean) => `
 @media screen {
     .${PRINT_ROOT_CLASS} {
         display: none !important;
@@ -71,6 +78,15 @@ const PRINT_CSS = `
         break-inside: avoid;
         page-break-inside: avoid;
     }
+    ${
+        preserveColors
+            ? `
+    .${PRINT_ROOT_CLASS} .tiptap,
+    .${PRINT_ROOT_CLASS} .tiptap * {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }`
+            : `
     .${PRINT_ROOT_CLASS} .tiptap,
     .${PRINT_ROOT_CLASS} .tiptap * {
         color: #000 !important;
@@ -80,6 +96,7 @@ const PRINT_CSS = `
     .${PRINT_ROOT_CLASS} .tiptap a {
         color: #000 !important;
         text-decoration: underline;
+    }`
     }
     @page {
         margin: 16mm;
@@ -126,17 +143,25 @@ const buildPrintableContent = (html: string) => {
     return content
 }
 
-const waitForImages = async (root: HTMLElement) => {
+const waitForImages = async (root: HTMLElement, timeout = 5000) => {
     const images = Array.from(root.querySelectorAll('img')).filter((image) => !image.complete)
-    await Promise.all(
-        images.map(
-            (image) =>
-                new Promise<void>((resolve) => {
-                    image.addEventListener('load', () => resolve(), { once: true })
-                    image.addEventListener('error', () => resolve(), { once: true })
-                })
+    if (images.length) {
+        const waitAll = Promise.all(
+            images.map(
+                (image) =>
+                    new Promise<void>((resolve) => {
+                        image.addEventListener('load', () => resolve(), { once: true })
+                        image.addEventListener('error', () => resolve(), { once: true })
+                    })
+            )
         )
-    )
+        let timer: ReturnType<typeof setTimeout> | null = null
+        const waitTimeout = new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, timeout)
+        })
+        await Promise.race([waitAll, waitTimeout])
+        if (timer !== null) clearTimeout(timer)
+    }
     await document.fonts?.ready.catch(() => undefined)
 }
 
@@ -144,10 +169,13 @@ const waitForImages = async (root: HTMLElement) => {
  * 用「隐藏打印容器 + @media print」的方式打印编辑器内容。
  * 多次调用会先清理上一次的临时节点。
  */
-export const printEditor = async (editor: Editor) => {
+export const printEditor = async (editor: Editor, options: PrintOptions = {}) => {
     if (typeof document === 'undefined' || typeof window === 'undefined') return
 
     cleanupPrint()
+
+    const storageOptions = (editor.storage as { print?: PrintOptions }).print
+    const preserveColors = options.preserveColors ?? storageOptions?.preserveColors ?? false
 
     const root = document.createElement('div')
     root.className = `antdv-tiptap ${PRINT_ROOT_CLASS}`
@@ -157,7 +185,7 @@ export const printEditor = async (editor: Editor) => {
 
     const style = document.createElement('style')
     style.id = PRINT_STYLE_ID
-    style.textContent = PRINT_CSS
+    style.textContent = buildPrintCss(preserveColors)
     document.head.appendChild(style)
 
     printRoot = root
@@ -166,8 +194,8 @@ export const printEditor = async (editor: Editor) => {
     cleanupHandler = () => cleanupPrint()
     window.addEventListener('afterprint', cleanupHandler, { once: true })
 
-    // 等图片与字体就绪（不设固定延时；已有缓存的图片会立即 resolve）
-    await waitForImages(root)
+    // 等图片与字体就绪（带超时兜底，不永久阻塞打印）
+    await waitForImages(root, options.imageTimeout ?? 5000)
     window.print()
 }
 
@@ -175,17 +203,22 @@ declare module '@tiptap/core' {
     interface Commands<ReturnType> {
         print: {
             /** 打印当前编辑器内容 */
-            print: () => ReturnType
+            print: (options?: PrintOptions) => ReturnType
         }
     }
 }
 
 const PrintCommand = Extension.create({
     name: 'print',
+    addStorage() {
+        return {
+            preserveColors: false
+        }
+    },
     addCommands() {
         return {
-            print: () => () => {
-                void printEditor(this.editor)
+            print: (options?: PrintOptions) => () => {
+                void printEditor(this.editor, options)
                 return true
             }
         }
@@ -200,6 +233,7 @@ export const printPlugin: EditorPlugin = {
         {
             icon: PrintLineIcon,
             title: 'print',
+            allowInReadonly: true,
             action: (editor: Editor) => {
                 editor.commands.print()
             }

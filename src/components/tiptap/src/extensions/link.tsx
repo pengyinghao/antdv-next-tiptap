@@ -4,13 +4,25 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorPlugin } from './types'
 
 import LinkButton from '../commands/linkButton.vue'
+import { isSafeLinkUrl } from '../urlSafety'
+
+declare module '@tiptap/core' {
+    /** 唤起链接编辑弹窗的事件 */
+    interface EditorEvents {
+        'link:edit': undefined
+    }
+}
 
 /**
  * 链接扩展：
  * - openOnClick 关闭（单击只放光标 / 选中，符合编辑习惯）
  * - Mod/Ctrl + 单击时用新标签页打开链接（编辑器内也能直接打开）
+ * - 统一走 URL 安全协议白名单校验
  */
-export const LinkExtension = Link.configure({ openOnClick: false }).extend({
+export const LinkExtension = Link.configure({
+    openOnClick: false,
+    isAllowedUri: (url) => isSafeLinkUrl(url)
+}).extend({
     addProseMirrorPlugins() {
         const plugins = this.parent?.() ?? []
         const editor = this.editor
@@ -35,7 +47,7 @@ export const LinkExtension = Link.configure({ openOnClick: false }).extend({
                                 (m) => m.type === linkType
                             )
                         const href = mark?.attrs.href as string | undefined
-                        if (!href) return false
+                        if (!href || !isSafeLinkUrl(href)) return false
 
                         event.preventDefault()
                         window.open(href, mark?.attrs.target || '_blank', 'noopener,noreferrer')
