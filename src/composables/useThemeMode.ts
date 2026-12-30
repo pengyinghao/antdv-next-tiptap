@@ -4,6 +4,31 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 /** 编辑器主题模式：light / dark 强制，auto 跟随宿主 */
 export type TiptapThemeMode = 'light' | 'dark' | 'auto'
 
+// 模块级单例监听 html.dark，避免多编辑器页面重复挂载 MutationObserver
+const sharedHtmlDark = ref(false)
+let themeObserver: MutationObserver | null = null
+let themeObserverRefCount = 0
+
+const subscribeHtmlDark = () => {
+    if (typeof document === 'undefined') return
+    if (themeObserverRefCount === 0) {
+        sharedHtmlDark.value = document.documentElement.classList.contains('dark')
+        themeObserver = new MutationObserver(() => {
+            sharedHtmlDark.value = document.documentElement.classList.contains('dark')
+        })
+        themeObserver.observe(document.documentElement, { attributeFilter: ['class'] })
+    }
+    themeObserverRefCount += 1
+}
+
+const unsubscribeHtmlDark = () => {
+    themeObserverRefCount = Math.max(0, themeObserverRefCount - 1)
+    if (themeObserverRefCount === 0) {
+        themeObserver?.disconnect()
+        themeObserver = null
+    }
+}
+
 const parseColor = (color: string): [number, number, number] | null => {
     const value = color.trim().toLowerCase()
     if (!value) return null
@@ -62,29 +87,15 @@ export function useThemeMode(mode: () => TiptapThemeMode = () => 'auto') {
         return rgb ? relativeLuminance(rgb) < 0.5 : false
     })
 
-    const htmlDark = ref(false)
-    let observer: MutationObserver | null = null
-
-    onMounted(() => {
-        if (typeof document === 'undefined') return
-        htmlDark.value = document.documentElement.classList.contains('dark')
-        observer = new MutationObserver(() => {
-            htmlDark.value = document.documentElement.classList.contains('dark')
-        })
-        observer.observe(document.documentElement, { attributeFilter: ['class'] })
-    })
-
-    onUnmounted(() => {
-        observer?.disconnect()
-        observer = null
-    })
+    onMounted(subscribeHtmlDark)
+    onUnmounted(unsubscribeHtmlDark)
 
     const isDark = computed(() => {
         const current = mode()
         if (current === 'dark') return true
         if (current === 'light') return false
-        return configProviderDark.value || htmlDark.value
+        return configProviderDark.value || sharedHtmlDark.value
     })
 
-    return { isDark, configProviderDark, htmlDark }
+    return { isDark, configProviderDark, htmlDark: sharedHtmlDark }
 }

@@ -9,6 +9,14 @@
       "import": "./dist/index.mjs",
       "types": "./dist/types/index.d.ts"
     },
+    "./core": {
+      "import": "./dist/core.mjs",
+      "types": "./dist/types/core.d.ts"
+    },
+    "./plugins": {
+      "import": "./dist/plugins.mjs",
+      "types": "./dist/types/plugins.d.ts"
+    },
     "./locales": {
       "import": "./dist/locales.mjs",
       "types": "./dist/types/locales/index.d.ts"

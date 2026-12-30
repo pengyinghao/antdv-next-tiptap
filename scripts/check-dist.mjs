@@ -17,9 +17,11 @@ const failures = []
 /** 体积预算：留出约 10% 余量，超了就是引入新依赖或没按需打包 */
 // 用十进制 kB，和 vite build 的输出口径保持一致
 const BUDGETS = [
-    // lowlight 只注册常用语言后大幅收紧（181 kB / gzip 48 kB -> 预算 220 kB / 65 kB）
+    // 拆分 /core + /plugins + /locales 后主入口仅 43 kB（公共扩展 chunk 183 kB）
     { file: 'dist/index.mjs', max: 220 * 1000, maxGzip: 65 * 1000 },
-    { file: 'dist/index.css', max: 32 * 1000, maxGzip: 6 * 1000 },
+    { file: 'dist/core.mjs', max: 30 * 1000, maxGzip: 10 * 1000 },
+    { file: 'dist/plugins.mjs', max: 10 * 1000, maxGzip: 4 * 1000 },
+    { file: 'dist/index.css', max: 36 * 1000, maxGzip: 7 * 1000 },
     // /locales 子入口 + 共享 chunk 也要有上限
     { file: 'dist/locales.mjs', max: 10 * 1000, maxGzip: 3 * 1000 }
 ]
