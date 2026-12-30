@@ -24,13 +24,18 @@ afterEach(() => {
 })
 
 describe('高频输入与失焦性能优化（PF-01）', () => {
-    it('[PF-01] 未传 wordCount 时不安装 characterCount 扩展', async () => {
+    it('[PF-01] 未传 wordCount 时输入不执行字符统计', async () => {
         const wrapper = mount(AEditor, { props: { modelValue: '<p>hello</p>' } })
         await flush()
+        const editor = getEditor(wrapper)
+        const characters = vi.spyOn(editor.storage.characterCount, 'characters')
+        const words = vi.spyOn(editor.storage.characterCount, 'words')
 
-        expect(getEditor(wrapper).extensionManager.extensions.map((e) => e.name)).not.toContain(
-            'characterCount'
-        )
+        editor.commands.insertContent(' world')
+        await flush()
+
+        expect(characters).not.toHaveBeenCalled()
+        expect(words).not.toHaveBeenCalled()
         wrapper.unmount()
     })
 
@@ -38,13 +43,16 @@ describe('高频输入与失焦性能优化（PF-01）', () => {
         const wrapper = mount(AEditor, { props: { modelValue: '<p>hello</p>' } })
         await flush()
         const editor = getEditor(wrapper)
+        // 先触发一次编辑使 lastOutput 已缓存（创建时不预先序列化，见 PERF-04）
+        editor.commands.insertContent('!')
+        await flush()
         const htmlSpy = vi.spyOn(editor, 'getHTML')
 
         editor.view.dom.dispatchEvent(new FocusEvent('blur'))
         await flush()
 
         expect(htmlSpy).not.toHaveBeenCalled()
-        expect(wrapper.emitted('blur')?.[0]?.[0]).toContain('hello')
+        expect(wrapper.emitted('blur')?.[0]?.[0]).toContain('!hello')
         wrapper.unmount()
     })
 

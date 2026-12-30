@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { EditorState } from '@tiptap/pm/state'
 import type { Editor } from '@tiptap/vue-3'
 
 import { BubbleMenu } from '@tiptap/vue-3/menus'
@@ -24,24 +25,37 @@ const props = defineProps<{ editor: Editor }>()
 const { t } = useLocale()
 const tooltipDelay = useTooltipDelay()
 
+const isInsideTable = (state: EditorState) => {
+    const { $from } = state.selection
+    for (let d = $from.depth; d > 0; d--) {
+        if ($from.node(d).type.name === 'table') return true
+    }
+    return false
+}
+
+// 表格外不构建命令集合，表格内的只读检查共用一次 can()。
+const tableCommands = computed(() =>
+    isInsideTable(props.editor.state) ? props.editor.can() : null
+)
+
 const actions = computed(() => [
     {
         icon: ArrowLeftLineICon,
         title: t('addColBefore'),
         action: () => props.editor.chain().focus().addColumnBefore().run(),
-        isDisabled: () => !props.editor.can().addColumnBefore()
+        disabled: !tableCommands.value?.addColumnBefore()
     },
     {
         icon: ArrowRightLineIcon,
         title: t('addColAfter'),
         action: () => props.editor.chain().focus().addColumnAfter().run(),
-        isDisabled: () => !props.editor.can().addColumnAfter()
+        disabled: !tableCommands.value?.addColumnAfter()
     },
     {
         icon: SubtractLineIcon,
         title: t('deleteCol'),
         action: () => props.editor.chain().focus().deleteColumn().run(),
-        isDisabled: () => !props.editor.can().deleteColumn(),
+        disabled: !tableCommands.value?.deleteColumn(),
         danger: true
     },
     { divider: true },
@@ -49,19 +63,19 @@ const actions = computed(() => [
         icon: ArrowUpLineIcon,
         title: t('addRowBefore'),
         action: () => props.editor.chain().focus().addRowBefore().run(),
-        isDisabled: () => !props.editor.can().addRowBefore()
+        disabled: !tableCommands.value?.addRowBefore()
     },
     {
         icon: ArrowDownLineIcon,
         title: t('addRowAfter'),
         action: () => props.editor.chain().focus().addRowAfter().run(),
-        isDisabled: () => !props.editor.can().addRowAfter()
+        disabled: !tableCommands.value?.addRowAfter()
     },
     {
         icon: SubtractLineIcon,
         title: t('deleteRow'),
         action: () => props.editor.chain().focus().deleteRow().run(),
-        isDisabled: () => !props.editor.can().deleteRow(),
+        disabled: !tableCommands.value?.deleteRow(),
         danger: true,
         rotate: 90
     },
@@ -70,20 +84,20 @@ const actions = computed(() => [
         icon: MergeCellsIcon,
         title: t('mergeCells'),
         action: () => props.editor.chain().focus().mergeCells().run(),
-        isDisabled: () => !props.editor.can().mergeCells()
+        disabled: !tableCommands.value?.mergeCells()
     },
     {
         icon: SplitCellsIcon,
         title: t('splitCell'),
         action: () => props.editor.chain().focus().splitCell().run(),
-        isDisabled: () => !props.editor.can().splitCell()
+        disabled: !tableCommands.value?.splitCell()
     },
     { divider: true },
     {
         icon: DeleteBinLineIcon,
         title: t('deleteTable'),
         action: () => props.editor.chain().focus().deleteTable().run(),
-        isDisabled: () => !props.editor.can().deleteTable(),
+        disabled: !tableCommands.value?.deleteTable(),
         danger: true
     }
 ])
@@ -117,40 +131,10 @@ onUnmounted(() => {
     document.removeEventListener('keydown', onKeydown)
 })
 
-const shouldShow: BubbleMenuShouldShow = ({ state }) => {
-    if (!props.editor.isEditable) return false
-    if (clickedOutsideTable.value) return false
-    return isInTable(state)
-}
+const shouldShow: BubbleMenuShouldShow = ({ state }) =>
+    props.editor.isEditable && !clickedOutsideTable.value && isInsideTable(state)
 
 const rowHeight = ref<number | null>(null)
-
-const isInTable = (state: Editor['state']) => {
-    const { $from } = state.selection
-    for (let d = $from.depth; d > 0; d--) {
-        if ($from.node(d).type.name === 'table') return true
-    }
-    return false
-}
-
-// 单次渲染内预计算禁用态快照（非表格选区直接跳过 can() 模拟事务，避免模板 3x 重复求值）
-const renderedActions = computed(() => {
-    const inTable = isInTable(props.editor.state)
-    return actions.value.map((item) => {
-        if ('divider' in item && item.divider) {
-            return { divider: true as const }
-        }
-        const actionItem = item as Exclude<(typeof actions.value)[number], { divider: boolean }>
-        return {
-            icon: actionItem.icon,
-            title: actionItem.title,
-            action: actionItem.action,
-            danger: actionItem.danger,
-            rotate: actionItem.rotate,
-            disabled: inTable ? actionItem.isDisabled() : true
-        }
-    })
-})
 
 // 光标移动时同步当前行的行高值
 watch(
@@ -197,7 +181,7 @@ const applyRowHeight = (val: number | null) => {
         :tippy-options="{ duration: 0, placement: 'bottom' }"
     >
         <div class="table-toolbar">
-            <template v-for="(item, i) in renderedActions" :key="i">
+            <template v-for="(item, i) in actions" :key="i">
                 <div v-if="'divider' in item" class="table-toolbar-divider" />
                 <a-tooltip
                     :mouse-enter-delay="tooltipDelay"

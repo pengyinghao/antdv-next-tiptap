@@ -197,18 +197,17 @@ const editorExtensions = computed(() => {
     // disabledPlugins 也作用于子扩展（imageUpload / videoUpload 等）：
     // 它们内嵌在 image / video 插件里，只过滤顶层插件名是不够的
     const disabled = new Set<string>(props.disabledPlugins ?? [])
+    // CharacterCount 始终安装（WordCountBar 按需挂载，未显示时不统计），
+    // 以保证 wordCount 在 undefined <-> true 之间切换不重建编辑器（PERF-01）
     const raw = [
         ...activePlugins.value.flatMap((p) => p.extensions.filter((e) => !disabled.has(e.name))),
         ...(props.extensions ?? []),
-        ...(props.placeholder ? [Placeholder.configure({ placeholder: props.placeholder })] : [])
+        ...(props.placeholder ? [Placeholder.configure({ placeholder: props.placeholder })] : []),
+        CharacterCount.configure({ limit: wordCountLimit.value })
     ]
     // 去重同名扩展（例如 bulletList 与 orderedList 都携带 ListItem）
     const seen = new Set<string>()
-    const rawWithCount =
-        props.wordCount !== undefined
-            ? [...raw, CharacterCount.configure({ limit: wordCountLimit.value })]
-            : raw
-    return rawWithCount.filter((ext) => {
+    return raw.filter((ext) => {
         if (seen.has(ext.name)) return false
         seen.add(ext.name)
         return true
@@ -391,7 +390,6 @@ const createEditorOptions = (content: string | JSONContent): UseEditorOptions =>
         },
         onCreate: ({ editor: instance }) => {
             createdInstance = instance as Editor
-            lastOutput.value = getOutput(instance as Editor)
             isOutputDirty = false
             emit('create', instance as Editor)
         },
@@ -415,11 +413,14 @@ const createEditorOptions = (content: string | JSONContent): UseEditorOptions =>
             emit('focus', e.editor as Editor)
         },
         onBlur: (e) => {
+            const instance = e.editor as Editor
             if (isOutputDirty) {
-                flushOutput(e.editor as Editor)
+                flushOutput(instance)
+            } else if (lastOutput === undefined) {
+                lastOutput = getOutput(instance)
             }
             formItemContext?.triggerBlur?.()
-            emit('blur', lastOutput.value)
+            emit('blur', lastOutput ?? '')
         },
         // 闭包保存当前实例引用，确保重建时先置空 editor.value 后调用 destroy() 仍能触发 destroy 事件
         onDestroy: () => {
@@ -431,8 +432,8 @@ const createEditorOptions = (content: string | JSONContent): UseEditorOptions =>
 
 const editor = useEditor(createEditorOptions(parseInput(modelValue.value)))
 
-/** 最近一次从编辑器输出的内容，用于 modelValue 回流与失焦快速短路 */
-const lastOutput = ref('')
+/** 只记录实际发出的内容，避免创建编辑器时为比较 modelValue 先序列化全文（PERF-04） */
+let lastOutput: string | undefined
 let isOutputDirty = false
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -448,7 +449,7 @@ const flushOutput = (instance?: Editor) => {
     const target = instance ?? editor.value
     if (!target) return
     const output = getOutput(target)
-    lastOutput.value = output
+    lastOutput = output
     isOutputDirty = false
     modelValue.value = output
     formItemContext?.triggerChange?.()
@@ -462,7 +463,6 @@ const flushOutput = (instance?: Editor) => {
 const extensionSignature = computed(() =>
     [
         ...editorExtensions.value.map((e) => e.name),
-        `hasWordCount:${props.wordCount !== undefined}`,
         `charLimit:${wordCountLimit.value}`,
         `placeholder:${props.placeholder ?? ''}`,
         `autofocus:${String(props.autofocus ?? false)}`
@@ -551,6 +551,7 @@ const recreateEditor = async () => {
                 // 先把 editor 置空，让 TableToolbar / TextBubbleMenu 等依赖 editor 的子组件先正常卸载，
                 // 再销毁旧实例，否则 ProseMirror 已经移除的 DOM 会被 Vue 二次 removeChild 而抛 NotFoundError。
                 editor.value = undefined
+                lastOutput = undefined
                 await nextTick()
                 if (!current.isDestroyed) current.destroy()
             } else {
@@ -585,13 +586,13 @@ watch(extensionSignature, () => {
 })
 
 watch(modelValue, (value) => {
-    if (!editor.value) return
-    // 自己 onUpdate 写出去的 modelValue 会回流一次：先比最近一次输出（O(1)），
-    // 避免每次都做一次完整 HTML 序列化
-    if (value === lastOutput.value) return
-    if (getOutput(editor.value) === value) return
-    editor.value.commands.setContent(parseInput(value))
-    lastOutput.value = getOutput(editor.value)
+    const current = editor.value
+    if (!current) return
+    // 跳过自身输出的回流，避免重复序列化或覆盖同一轮更新中的静默编辑（PERF-04）
+    if (lastOutput !== undefined && value === lastOutput) return
+    if (getOutput(current) === value) return
+    current.commands.setContent(parseInput(value))
+    lastOutput = undefined
     isOutputDirty = false
 })
 
@@ -617,7 +618,7 @@ watch(
     () => {
         if (!editor.value) return
         const output = getOutput(editor.value)
-        lastOutput.value = output
+        lastOutput = output
         isOutputDirty = false
         modelValue.value = output
     }

@@ -23,10 +23,24 @@ const { t } = useLocale()
 
 const charCount = ref(0)
 const wordCount = ref(0)
+// 同一份不可变文档只统计一次（PERF-01）
+let countedDoc: Editor['state']['doc'] | undefined
 
 const sync = () => {
-    charCount.value = props.editor?.storage.characterCount?.characters() ?? 0
-    wordCount.value = props.editor?.storage.characterCount?.words() ?? 0
+    const current = props.editor
+    if (!current) {
+        countedDoc = undefined
+        charCount.value = 0
+        wordCount.value = 0
+        return
+    }
+    const { doc } = current.state
+    if (doc === countedDoc) return
+    const characterCount = current.storage.characterCount
+    if (!characterCount) return
+    charCount.value = characterCount.characters()
+    wordCount.value = characterCount.words()
+    countedDoc = doc
 }
 
 const onTransaction = ({ transaction }: { transaction: { docChanged: boolean } }) => {
@@ -37,6 +51,7 @@ watch(
     () => props.editor,
     (next, prev) => {
         prev?.off('transaction', onTransaction)
+        countedDoc = undefined
         next?.on('transaction', onTransaction)
         sync()
     },

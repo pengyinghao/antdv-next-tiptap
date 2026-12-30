@@ -34,11 +34,11 @@ describe('TableToolbar 与 TextBubbleMenu 求值优化（PF-04）', () => {
         expect(canSpy).not.toHaveBeenCalled()
         wrapper.unmount()
 
-        // 光标进入表格内：9 个表格操作各调用 1 次（不再 3 倍调用）
+        // 光标进入表格内：共用一次 editor.can()（PERF-02 / PF-04）
         editor.commands.setTextSelection(14)
         canSpy.mockClear()
         const insideWrapper = mount(TableToolbar, { props: { editor } })
-        expect(canSpy).toHaveBeenCalledTimes(9)
+        expect(canSpy).toHaveBeenCalledTimes(1)
         insideWrapper.unmount()
     })
 
