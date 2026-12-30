@@ -254,10 +254,20 @@ const wordCount = ref(0)
 /** 最近一次从编辑器输出的内容，用于 modelValue 回流时快速短路 */
 const lastOutput = ref('')
 
-/** 同步字符 / 词数计数（CharacterCount 的 storage 不是响应式的，需要手动取） */
+// setContent 可能同时触发 onUpdate 和下方 watch 的兜底同步，同一份不可变文档只统计一次。
+let countedDoc: Editor['state']['doc'] | undefined
 const syncCharCount = () => {
-    charCount.value = editor.value?.storage.characterCount?.characters() ?? 0
-    wordCount.value = editor.value?.storage.characterCount?.words() ?? 0
+    const current = editor.value
+    if (props.wordCount === undefined || !current) {
+        countedDoc = undefined
+        return
+    }
+    const { doc } = current.state
+    if (doc === countedDoc) return
+    const { characterCount } = current.storage
+    charCount.value = characterCount.characters()
+    wordCount.value = characterCount.words()
+    countedDoc = doc
 }
 
 /** 是否超出 wordCount 上限（只在 wordCount 传数字时有效） */
@@ -317,7 +327,7 @@ watch(extensionSignature, () => {
     void recreateEditor()
 })
 
-// wordCount / 上限在运行时变化：CharacterCount 通过 getter 读 wordCountLimit，这里只需要刷新计数展示
+// undefined 和 true 之间切换不会重建编辑器，开启时需立即读取当前文档的计数。
 watch(
     () => props.wordCount,
     () => syncCharCount()
